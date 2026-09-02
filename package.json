@@ -6,9 +6,21 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "icons": "node scripts/make-icons.mjs",
+    "verify:offline": "node scripts/verify-offline.mjs",
+    "dev:phone": "next dev -H 0.0.0.0",
+    "verify:exercises": "node scripts/verify-exercises.mjs",
+    "verify:cycle": "node scripts/verify-cycle.mjs",
+    "verify:logging": "node scripts/verify-logging.mjs",
+    "verify:backup": "node scripts/verify-backup.mjs",
+    "verify:report": "node scripts/verify-report.mjs",
+    "verify:print": "node scripts/verify-print.mjs",
+    "verify:polish": "node scripts/verify-polish.mjs"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "@supabase/supabase-js": "^2.114.0",
     "next": "16.3.4",
     "react": "19.2.8",
     "react-dom": "19.2.8"
@@ -20,6 +32,8 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
+    "puppeteer-core": "^25.9.0",
+    "sharp": "^0.35.4",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

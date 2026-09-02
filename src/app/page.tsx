@@ -1,69 +1,306 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+import { useQuery } from "@/lib/useQuery";
+import {
+  ArrowCounterClockwise,
+  CheckCircle,
+  FloppyDisk,
+  Play,
+} from "@phosphor-icons/react";
+import Link from "next/link";
+import { useState } from "react";
+import { LogSessionSheet } from "@/components/LogSessionSheet";
+import { SessionLog } from "@/components/SessionLog";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { LoadingScreen } from "@/components/ui/Loading";
+import { Screen } from "@/components/ui/Screen";
+import { SlotStrip } from "@/components/ui/SlotStrip";
+import { CATEGORY_LABEL } from "@/lib/types";
+import { backupStatus } from "@/lib/backup";
+import { consistency, nextUp } from "@/lib/cycle";
+import { formatDate, startOfDay } from "@/lib/date";
+import {
+  addSession,
+  getActiveProgram,
+  getSessionsForProgram,
+  getSetsForSession,
+  lastBodyweight,
+  sessionOnDate,
+  updateSession,
+} from "@/lib/queries";
+
+/** No weight logged yet. Overwritten on the first session. */
+const DEFAULT_KG = 75;
+
+export default function TodayPage() {
+  const program = useQuery(() => getActiveProgram(), []);
+  const sessions = useQuery(
+    () => (program ? getSessionsForProgram(program.id) : Promise.resolve([])),
+    [program?.id],
+  );
+  // Today's session is the one being logged. Finding it is how the screen
+  // switches from "start" to "log", and how it resumes after the app closes.
+  const open = useQuery(
+    () => (program ? sessionOnDate(program.id, new Date()) : Promise.resolve(null)),
+    [program?.id],
+  );
+  const lastKg = useQuery(() => lastBodyweight(), []);
+  const backup = useQuery(() => backupStatus(), []);
+  // Only for the finished card's set count. Not worth blocking the screen on,
+  // so the count is rendered once it arrives rather than gated on it.
+  const openSets = useQuery(
+    () => (open ? getSetsForSession(open.id) : Promise.resolve([])),
+    [open?.id],
+  );
+
+  const [sheet, setSheet] = useState(false);
+
+  if (program === undefined || !sessions || open === undefined) {
+    return <LoadingScreen title="Today" />;
+  }
+
+  if (!program) {
+    return (
+      <Screen title="Today">
+        <EmptyState
+          title="No program yet"
+          body="Build the repeating loop first. Then this screen always knows which slot is next."
+          action={
+            <Link
+              href="/programs"
+              className="inline-flex min-h-[var(--tap)] items-center text-body font-medium text-accent underline underline-offset-4"
+            >
+              Go to Programs
+            </Link>
+          }
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+      </Screen>
+    );
+  }
+
+  const next = nextUp(program.slots, sessions);
+  const pace = consistency(program.slots, sessions);
+
+  const nextSlotName = next?.slot?.label ?? (next ? `Slot ${next.slotOrder}` : null);
+  const nextLabel =
+    next && nextSlotName
+      ? next.slot?.category
+        ? `${nextSlotName} — ${CATEGORY_LABEL[next.slot.category]}`
+        : nextSlotName
+      : null;
+
+  /** One tap. Next slot, today, last known bodyweight. Everything is editable
+      on the log screen afterwards, so nothing here needs asking first. */
+  const startNow = async () => {
+    if (!next) return;
+    await addSession(
+      {
+        programId: program.id,
+        cycleNumber: next.cycleNumber,
+        slotOrder: next.slotOrder,
+        date: startOfDay(new Date()),
+        bodyweightKg: lastKg ?? DEFAULT_KG,
+        note: "",
+        status: "done",
+      },
+      program.slots,
+    );
+  };
+
+  // Today turns into the log screen as soon as a session exists for today, and
+  // stays there until Done is tapped. A finished session falls through to the
+  // summary below, where the card offers Reopen.
+  if (open && !open.finishedAt) {
+    return (
+      <SessionLog
+        key={open.id}
+        session={open}
+        program={program}
+        nextLabel={nextLabel}
+        onStartNext={startNow}
+        onDone={() => updateSession(open.id, { finishedAt: new Date() })}
+      />
+    );
+  }
+
+  return (
+    <Screen
+      title="Today"
+      status={
+        next ? (
+          <>
+            {program.name} · Cycle {next.cycleNumber}
+          </>
+        ) : (
+          program.name
+        )
+      }
+      aside={<SlotStrip slots={program.slots} activeOrder={next?.slotOrder ?? null} />}
+    >
+      {/* Today is finished but not gone. It sits above Next up because it is
+          the thing that just happened, and Reopen is one tap away for the set
+          you remembered on the walk home. */}
+      {open && (
+        <section
+          data-finished
+          className="rounded-md border-l-2 border-positive bg-surface px-4 py-3"
+        >
+          <p className="flex items-center gap-2 text-body font-medium text-positive">
+            <CheckCircle size={18} weight="bold" />
+            {open.slotLabelSnap} done
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          <p className="mt-1 text-small text-ink-muted">
+            {openSets === undefined
+              ? " "
+              : `${openSets.length} ${openSets.length === 1 ? "set" : "sets"} · ${open.bodyweightKg} kg`}
+          </p>
+          <Button
+            variant="ghost"
+            className="mt-2 -ml-3"
+            icon={<ArrowCounterClockwise size={16} weight="bold" />}
+            onClick={() => updateSession(open.id, { finishedAt: null })}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            Reopen
+          </Button>
+        </section>
+      )}
+
+      {next ? (
+        /* The one card on this screen, because starting the session is the
+           one thing the screen is for. Everything under it is reference. */
+        <Card>
+          <p className="text-micro font-semibold uppercase tracking-[0.08em] text-ink-muted">
+            Next up
+          </p>
+          <p data-next className="mt-1.5 text-display font-semibold tracking-tight text-ink">
+            {next.slot?.label ?? `Slot ${next.slotOrder}`}
+            {next.slot?.category ? ` — ${CATEGORY_LABEL[next.slot.category]}` : ""}
+          </p>
+
+          <div className="mt-5 flex flex-col gap-2">
+            <Button
+              full
+              size="lg"
+              icon={<Play size={18} weight="fill" />}
+              onClick={startNow}
+            >
+              Start session
+            </Button>
+            <Button full variant="secondary" onClick={() => setSheet(true)}>
+              Other slot or date
+            </Button>
+          </div>
+
+          <p className="mt-3 text-small text-ink-muted">
+            Rest slots are skipped for you. Sets are logged on the next screen.
+          </p>
+        </Card>
+      ) : (
+        <EmptyState
+          title="No work slots"
+          body="Every slot in this loop is a rest day. Add a work slot to the program."
+        />
+      )}
+
+      {/* PLAN.md section 9: the data lives in one browser. Nag, do not block. */}
+      {backup?.due && (
+        /* A warning is not a card. It is an edge marker on the ground, the
+           same shape as the skipped marker in the log. */
+        <section className="rounded-md border-l-2 border-warn bg-surface px-4 py-3">
+          <p
+            data-nag
+            className="flex items-center gap-2 text-body font-medium text-warn"
           >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            <FloppyDisk size={18} weight="bold" />
+            {backup.daysSince === null
+              ? "Never backed up"
+              : `Last backup was ${backup.daysSince} days ago`}
+          </p>
+          <p className="mt-1 text-small text-ink-muted">
+            Clearing this browser would take every session with it. The backup is
+            one file.
+          </p>
+          <Link
+            href="/settings"
+            className="mt-2 inline-flex min-h-[var(--tap)] items-center text-body font-medium text-accent underline underline-offset-4"
+          >
+            Back up now
+          </Link>
+        </section>
+      )}
+
+      {/* The discipline score. One number, at the size it deserves, with no
+          box around it: a card here would rank it level with starting a
+          session, and it is not that. */}
+      {pace && (
+        <section className="flex items-end justify-between gap-4 border-y border-line py-4">
+          <div>
+            <p className="text-micro font-semibold uppercase tracking-[0.08em] text-ink-muted">
+              Days per cycle
+            </p>
+            <p className="num mt-1 flex items-baseline gap-2 text-ink">
+              <span className="text-[2.25rem] font-semibold leading-none tracking-tight">
+                {pace.avgDaysPerCycle.toFixed(1)}
+              </span>
+              <span className="text-small text-ink-muted">planned {pace.planned}</span>
+            </p>
+          </div>
+          <p
+            className={`text-small font-medium ${
+              pace.slip > 0.5 ? "text-warn" : "text-positive"
+            }`}
+          >
+            {pace.slip > 0.5
+              ? `Slipping ${pace.slip.toFixed(1)} d`
+              : "On pace"}
+          </p>
+        </section>
+      )}
+
+      {sessions.length > 0 && (
+        <section className="flex flex-col">
+          <h2 className="text-micro font-semibold uppercase tracking-[0.08em] text-ink-muted">
+            Logged so far
+          </h2>
+          <ul data-list="sessions" className="mt-2 flex flex-col">
+            {sessions.slice(0, 5).map((s) => (
+              <li
+                key={s.id}
+                data-cycle={s.cycleNumber}
+                data-slot={s.slotOrder}
+                className="flex items-center justify-between gap-3 border-b border-line py-2.5 first:border-t first:border-line"
+              >
+                <div className="flex min-w-0 items-baseline gap-2">
+                  <span className="num shrink-0 text-small text-ink-muted">
+                    C{s.cycleNumber}
+                  </span>
+                  <span
+                    className={`truncate text-body font-medium ${
+                      s.status === "skipped" ? "text-ink-muted line-through" : "text-ink"
+                    }`}
+                  >
+                    {s.slotLabelSnap}
+                  </span>
+                </div>
+                <span className="num shrink-0 text-small text-ink-muted">
+                  {formatDate(s.date)} · {s.bodyweightKg} kg
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {sheet && (
+        <LogSessionSheet
+          program={program}
+          sessions={sessions}
+          defaultKg={lastKg ?? DEFAULT_KG}
+          onClose={() => setSheet(false)}
+        />
+      )}
+    </Screen>
   );
 }

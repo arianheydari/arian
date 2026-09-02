@@ -1,0 +1,642 @@
+"use client";
+
+import { useQuery } from "@/lib/useQuery";
+import {
+  ArrowCounterClockwise,
+  ArrowLeft,
+  Check,
+  Copy,
+  Plus,
+  SkipForward,
+  Timer,
+  Trash,
+  Trophy,
+} from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { LoadBar } from "@/components/ui/LoadBar";
+import { LoadingScreen } from "@/components/ui/Loading";
+import { Screen } from "@/components/ui/Screen";
+import { Segmented } from "@/components/ui/Segmented";
+import { Sheet } from "@/components/ui/Sheet";
+import { SlotStrip } from "@/components/ui/SlotStrip";
+import { Stepper } from "@/components/ui/Stepper";
+import {
+  CATEGORIES,
+  CATEGORY_LABEL,
+  type Exercise,
+  type Program,
+  type Session,
+} from "@/lib/types";
+import {
+  formatClock,
+  formatDate,
+  fromDateInput,
+  toDateInput,
+} from "@/lib/date";
+import {
+  formatAdded,
+  formatEffort,
+  formatScore,
+  scoreLabel,
+  setScore,
+  totalLoad,
+} from "@/lib/load";
+import { prSetIdsForSession } from "@/lib/records";
+import {
+  appendSet,
+  copySetsInto,
+  deleteSession,
+  deleteSet,
+  getExercises,
+  getSetsForSession,
+  lastSetForExercise,
+  previousSessionForSlot,
+  updateSession,
+  updateSet,
+} from "@/lib/queries";
+
+/* =========================================================================
+   The logging screen. PLAN.md section 6: big buttons, thumb reachable, and
+   nothing is ever lost. There is no save button in here. A set row is written
+   the moment its exercise is picked, and every later change is written
+   straight through. Closing the app mid-set loses nothing.
+   ========================================================================= */
+
+/** Counts up from the last set closed. Reset by hand when an exercise ends. */
+function RestTimer({ startedAt, onReset }: { startedAt: number; onReset: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <div
+      data-rest
+      className="flex items-center justify-between gap-3 rounded-md border border-line bg-surface px-4 py-2 shadow-card"
+    >
+      <span className="flex items-center gap-2 text-small text-ink-muted">
+        <Timer size={18} />
+        Rest
+      </span>
+      <span className="num text-h1 text-ink">{formatClock((now - startedAt) / 1000)}</span>
+      <Button
+        variant="ghost"
+        icon={<ArrowCounterClockwise size={16} weight="bold" />}
+        onClick={onReset}
+      >
+        Reset
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Typing writes through to the database. The value is held locally as well,
+ * so a slow round trip can never swallow a keystroke.
+ */
+function SetNote({ setId, initial }: { setId: string; initial: string }) {
+  const [value, setValue] = useState(initial);
+  return (
+    <Input
+      label="Set note"
+      id="set-note"
+      value={value}
+      placeholder="Optional"
+      onChange={(e) => {
+        setValue(e.target.value);
+        updateSet(setId, { note: e.target.value });
+      }}
+    />
+  );
+}
+
+export function SessionLog({
+  session,
+  program,
+  nextLabel,
+  onStartNext,
+  onDone,
+  title = "Today",
+  showDate = false,
+  onBack,
+  onDeleted,
+}: {
+  session: Session;
+  program: Program;
+  /** What the loop says comes after this one. Null when there is no work slot. */
+  nextLabel: string | null;
+  onStartNext?: () => void;
+  /** Ends the session and hands Today back to the summary. Today only:
+      history is already finished, so there is nothing there to end. */
+  onDone?: () => void;
+  title?: string;
+  /** History edits the date. Today's session is today, so it stays hidden. */
+  showDate?: boolean;
+  onBack?: () => void;
+  onDeleted?: () => void;
+}) {
+  const sets = useQuery(() => getSetsForSession(session.id), [session.id]);
+  // Archived exercises stay in the lookup: an old set must still read right.
+  const all = useQuery(() => getExercises({ includeArchived: true }), []);
+  const previous = useQuery(
+    () => previousSessionForSlot(session.programId, session.slotOrder, session.id),
+    [session.id, session.slotOrder],
+  );
+
+  // Which sets in this session are records. Live, so correcting a bodyweight
+  // or a rep count re-reads the badges straight away.
+  const prIds = useQuery(() => prSetIdsForSession(session.id), [session.id]);
+
+  const [sheet, setSheet] = useState<"picker" | "set" | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [restStart, setRestStart] = useState<number | null>(null);
+  const [note, setNote] = useState(session.note);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  /** The set that just became a record. Cleared when the next set is opened. */
+  const [celebrate, setCelebrate] = useState<string | null>(null);
+
+  const byId = new Map((all ?? []).map((e) => [e.id, e]));
+  const editing = (sets ?? []).find((s) => s.id === editingId) ?? null;
+  const editingExercise = editing ? byId.get(editing.exerciseId) ?? null : null;
+
+  const last = useQuery(
+    () =>
+      editing
+        ? lastSetForExercise(editing.exerciseId, session.id)
+        : Promise.resolve(null),
+    [editing?.exerciseId, session.id],
+  );
+
+  if (!sets || !all) return <LoadingScreen title={title} />;
+
+  const slot = program.slots.find((s) => s.order === session.slotOrder) ?? null;
+  const working = sets.filter((s) => !s.isWarmup);
+
+  /* Picking the exercise is what creates the row. The numbers come with it, so
+     a repeat set is one tap and a heavier one is two. Set two of the day
+     copies set one; the first set of the day copies the last session. */
+  const pickExercise = async (ex: Exercise) => {
+    const inSession = [...sets].reverse().find((s) => s.exerciseId === ex.id);
+    const prior = inSession ?? (await lastSetForExercise(ex.id, session.id))?.set ?? null;
+    const id = await appendSet(session.id, {
+      exerciseId: ex.id,
+      reps: ex.measure === "reps" ? prior?.reps ?? 5 : null,
+      seconds: ex.measure === "seconds" ? prior?.seconds ?? 30 : null,
+      addedKg: prior?.addedKg ?? 0,
+      rpe: null,
+      isWarmup: false,
+      note: "",
+    });
+    setCelebrate(null);
+    setEditingId(id);
+    setSheet("set");
+  };
+
+  /* PRs are detected the moment the set is closed, which is the moment the
+     numbers stop moving. Detected in the gym, shown in the gym. */
+  const closeSet = async () => {
+    const closed = editingId;
+    setSheet(null);
+    setEditingId(null);
+    setRestStart(Date.now());
+    if (!closed) return;
+    const prs = await prSetIdsForSession(session.id);
+    setCelebrate(prs.has(closed) ? closed : null);
+  };
+
+  const removeSet = async () => {
+    if (!editing) return;
+    await deleteSet(editing.id);
+    setSheet(null);
+    setEditingId(null);
+    setCelebrate(null);
+  };
+
+  const copyLast = async () => {
+    if (!previous) return;
+    await copySetsInto(session.id, previous.session.id);
+  };
+
+  const remove = async () => {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    await deleteSession(session.id);
+    onDeleted?.();
+  };
+
+  // The banner reads the set fresh, so an edit after the record still shows
+  // the number that is actually stored.
+  const prSet = celebrate ? sets.find((s) => s.id === celebrate) ?? null : null;
+  const prExercise = prSet ? byId.get(prSet.exerciseId) ?? null : null;
+  const prScore =
+    prSet && prExercise ? setScore(prSet, prExercise, session.bodyweightKg) : null;
+
+  // The slot's own category leads the picker. Everything else stays reachable.
+  const order = slot?.category
+    ? [slot.category, ...CATEGORIES.filter((c) => c !== slot.category)]
+    : CATEGORIES;
+  const groups = order
+    .map((c) => ({
+      category: c,
+      items: all.filter((e) => !e.archived && e.category === c),
+    }))
+    .filter((g) => g.items.length > 0);
+
+  // One scale for every bar in the list, so the rows read against each other.
+  const heaviest = Math.max(
+    1,
+    ...sets.map((s) => {
+      const ex = byId.get(s.exerciseId);
+      return ex ? totalLoad(session.bodyweightKg, ex.bodyweightFactor, s.addedKg) : 0;
+    }),
+  );
+
+  return (
+    <Screen
+      title={title}
+      status={
+        <>
+          <span data-log>{session.slotLabelSnap}</span> · C{session.cycleNumber} ·{" "}
+          {formatDate(session.date)}
+        </>
+      }
+      aside={<SlotStrip slots={program.slots} activeOrder={session.slotOrder} />}
+    >
+      {onBack && (
+        <Button
+          variant="ghost"
+          className="-mt-2 self-start"
+          icon={<ArrowLeft size={16} weight="bold" />}
+          onClick={onBack}
+        >
+          Back to history
+        </Button>
+      )}
+
+      {session.status === "skipped" && (
+        <p className="rounded-md border-l-2 border-warn bg-surface px-3 py-2 text-small font-medium text-warn">
+          Marked skipped. It still holds its position in the loop.
+        </p>
+      )}
+
+      {/* Bodyweight is half of every load on this screen, so it sits on the
+          ground next to the sets rather than boxed away above them. */}
+      <div className="flex flex-col gap-4">
+        <Stepper
+          label="Bodyweight"
+          value={session.bodyweightKg}
+          step={0.1}
+          min={0}
+          suffix="kg"
+          onChange={(bodyweightKg) => updateSession(session.id, { bodyweightKg })}
+        />
+        {showDate && (
+          <Input
+            label="Date"
+            id="session-date-edit"
+            type="date"
+            value={toDateInput(session.date)}
+            onChange={(e) =>
+              e.target.value &&
+              updateSession(session.id, { date: fromDateInput(e.target.value) })
+            }
+            hint="Moving the date never changes the cycle number."
+          />
+        )}
+      </div>
+
+      {/* Detected on save, shown at once. PLAN.md section 5. */}
+      {prSet && prExercise && prScore !== null && (
+        <div
+          data-pr-banner
+          className="flex items-start gap-3 rounded-lg border border-accent bg-accent-soft px-4 py-3"
+        >
+          <Trophy size={22} weight="fill" className="mt-0.5 shrink-0 text-accent" />
+          <div className="flex-1">
+            <p className="text-body font-semibold text-ink">
+              Personal record — {prExercise.name}
+            </p>
+            <p className="num mt-0.5 text-small text-ink-muted">
+              {formatEffort(prSet)} · {formatAdded(prSet.addedKg)} ·{" "}
+              {scoreLabel(prExercise.measure)}{" "}
+              {formatScore(prScore, prExercise.measure)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCelebrate(null)}
+            className="no-select text-small font-medium text-accent"
+          >
+            Hide
+          </button>
+        </div>
+      )}
+
+      {restStart !== null && (
+        <RestTimer startedAt={restStart} onReset={() => setRestStart(Date.now())} />
+      )}
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-micro font-semibold uppercase text-ink-muted">
+          Sets · <span className="num">{working.length}</span> working
+        </h2>
+
+        {sets.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-line-strong px-4 py-6 text-center text-body text-ink-muted">
+            No sets yet. Add the first one.
+          </p>
+        ) : (
+          /* No card around this list. The rows are the content, the hairlines
+             are enough to separate them, and the bar under each one is what
+             makes the column readable at a glance. */
+          <ul data-list="sets" className="flex flex-col">
+            {sets.map((s, i) => {
+              const ex = byId.get(s.exerciseId);
+              const body = ex ? Math.round(session.bodyweightKg * ex.bodyweightFactor * 10) / 10 : 0;
+              const load = ex
+                ? totalLoad(session.bodyweightKg, ex.bodyweightFactor, s.addedKg)
+                : null;
+              return (
+                <li
+                  key={s.id}
+                  data-set={s.order}
+                  className="border-b border-line first:border-t first:border-line"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(s.id);
+                      setSheet("set");
+                    }}
+                    className="flex min-h-[var(--tap-lg)] w-full flex-col gap-1.5 py-3 text-left active:bg-sunken"
+                  >
+                    <span className="flex w-full items-baseline justify-between gap-3">
+                      <span className="flex min-w-0 flex-col gap-0.5">
+                        <span className="flex items-center gap-2">
+                          <span className="num text-small text-ink-muted">{i + 1}</span>
+                          <span
+                            className={`truncate text-body font-medium ${
+                              s.isWarmup ? "text-ink-muted" : "text-ink"
+                            }`}
+                          >
+                            {ex?.name ?? "Removed exercise"}
+                          </span>
+                          {s.isWarmup && (
+                            <span className="shrink-0 rounded-sm bg-sunken px-1.5 py-0.5 text-micro font-semibold uppercase text-ink-muted">
+                              Warm-up
+                            </span>
+                          )}
+                          {prIds?.has(s.id) && (
+                            <span
+                              data-pr
+                              className="flex shrink-0 items-center gap-1 rounded-sm bg-accent-soft px-1.5 py-0.5 text-micro font-semibold uppercase text-accent"
+                            >
+                              <Trophy size={11} weight="fill" />
+                              PR
+                            </span>
+                          )}
+                        </span>
+                        <span className="num text-small text-ink-muted">
+                          {formatEffort(s)} · {formatAdded(s.addedKg)}
+                          {s.rpe !== null ? ` · RPE ${s.rpe}` : ""}
+                        </span>
+                      </span>
+
+                      {/* The load is what the row is for, so it is the number
+                          the eye lands on first. */}
+                      <span className="num shrink-0 text-right text-h1 font-semibold leading-none text-ink">
+                        {load ?? "—"}
+                        <span className="ml-1 text-small font-normal text-ink-muted">kg</span>
+                      </span>
+                    </span>
+
+                    {ex && (
+                      <LoadBar
+                        body={body}
+                        added={s.addedKg}
+                        max={heaviest}
+                        muted={s.isWarmup}
+                      />
+                    )}
+
+                    {s.note && (
+                      <span className="text-small text-ink-muted">{s.note}</span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <Button
+        full
+        size="lg"
+        icon={<Plus size={18} weight="bold" />}
+        onClick={() => setSheet("picker")}
+      >
+        Add set
+      </Button>
+
+      {sets.length === 0 && previous && (
+        <Button
+          full
+          variant="secondary"
+          icon={<Copy size={16} weight="bold" />}
+          onClick={copyLast}
+        >
+          Copy last {previous.session.slotLabelSnap} ({previous.setCount} sets)
+        </Button>
+      )}
+
+      <Card title="Session note">
+        <textarea
+          id="session-note"
+          rows={3}
+          value={note}
+          placeholder="How it felt. Anything to remember."
+          onChange={(e) => {
+            setNote(e.target.value);
+            updateSession(session.id, { note: e.target.value });
+          }}
+          className="w-full resize-none rounded-sm border border-line-strong bg-surface px-3 py-2 text-body text-ink outline-none placeholder:text-ink-faint focus:border-accent"
+        />
+      </Card>
+
+      <div className="flex flex-col gap-2">
+        {/* The one way out of the log. Every set is already saved, so this
+            closes the screen rather than committing anything. */}
+        {onDone && (
+          <Button
+            full
+            size="lg"
+            icon={<Check size={18} weight="bold" />}
+            onClick={onDone}
+          >
+            Done
+          </Button>
+        )}
+        <Button
+          full
+          variant="ghost"
+          icon={<SkipForward size={16} weight="bold" />}
+          onClick={() =>
+            updateSession(session.id, {
+              status: session.status === "skipped" ? "done" : "skipped",
+            })
+          }
+        >
+          {session.status === "skipped" ? "Mark done" : "Mark skipped"}
+        </Button>
+        {nextLabel && onStartNext && (
+          <Button full variant="secondary" onClick={onStartNext}>
+            Start next: {nextLabel}
+          </Button>
+        )}
+        <Button
+          full
+          variant="danger"
+          icon={<Trash size={16} weight="bold" />}
+          onClick={remove}
+        >
+          {confirmDelete ? "Tap again to delete" : "Delete session"}
+        </Button>
+      </div>
+
+      <Sheet open={sheet === "picker"} onClose={() => setSheet(null)} title="Add set">
+        <div className="flex flex-col gap-5">
+          {groups.map((g) => (
+            <section key={g.category} className="flex flex-col gap-2">
+              <h3 className="text-micro font-semibold uppercase text-ink-muted">
+                {CATEGORY_LABEL[g.category]}
+              </h3>
+              <ul className="overflow-hidden rounded-md border border-line">
+                {g.items.map((e) => (
+                  <li key={e.id} className="border-b border-line last:border-b-0">
+                    <button
+                      type="button"
+                      data-pick-exercise={e.id}
+                      onClick={() => pickExercise(e)}
+                      className="flex min-h-[var(--tap-lg)] w-full items-center justify-between gap-3 px-4 text-left active:bg-sunken"
+                    >
+                      <span className="text-body font-medium text-ink">{e.name}</span>
+                      <span className="num text-small text-ink-muted">
+                        {e.measure === "reps" ? "reps" : "sec"}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </Sheet>
+
+      <Sheet
+        open={sheet === "set" && Boolean(editing)}
+        onClose={closeSet}
+        title={editingExercise?.name ?? "Set"}
+      >
+        {editing && editingExercise && (
+          <div className="flex flex-col gap-5">
+            <p className="num text-small text-ink-muted">
+              {last
+                ? `Last time: ${formatEffort(last.set)} · ${formatAdded(last.set.addedKg)}`
+                : "First time logging this one."}
+            </p>
+
+            {editingExercise.measure === "reps" ? (
+              <Stepper
+                label="Reps"
+                value={editing.reps ?? 0}
+                step={1}
+                min={0}
+                ghost={last?.set.reps != null ? String(last.set.reps) : undefined}
+                onChange={(reps) => updateSet(editing.id, { reps, seconds: null })}
+              />
+            ) : (
+              <Stepper
+                label="Seconds"
+                value={editing.seconds ?? 0}
+                step={5}
+                min={0}
+                suffix="s"
+                ghost={last?.set.seconds != null ? String(last.set.seconds) : undefined}
+                onChange={(seconds) => updateSet(editing.id, { seconds, reps: null })}
+              />
+            )}
+
+            <div className="flex flex-col gap-2">
+              <Stepper
+                label="Added weight"
+                value={editing.addedKg}
+                step={2.5}
+                suffix="kg"
+                ghost={last ? String(last.set.addedKg) : undefined}
+                onChange={(addedKg) => updateSet(editing.id, { addedKg })}
+              />
+              <p className="text-small text-ink-muted">
+                Negative is band assistance. Type a minus sign, or step below zero.
+              </p>
+            </div>
+
+            <p data-total className="text-body text-ink-muted">
+              Total load{" "}
+              <span className="num text-h1 text-ink">
+                {totalLoad(
+                  session.bodyweightKg,
+                  editingExercise.bodyweightFactor,
+                  editing.addedKg,
+                )}
+              </span>{" "}
+              kg
+            </p>
+
+            <div className="flex flex-col gap-2">
+              <Stepper
+                label="RPE"
+                value={editing.rpe ?? 0}
+                step={0.5}
+                min={0}
+                max={10}
+                onChange={(rpe) => updateSet(editing.id, { rpe: rpe === 0 ? null : rpe })}
+              />
+              <p className="text-small text-ink-muted">Optional. Zero leaves it blank.</p>
+            </div>
+
+            <Segmented<"work" | "warmup">
+              label="Type"
+              value={editing.isWarmup ? "warmup" : "work"}
+              options={[
+                { value: "work", label: "Working set" },
+                { value: "warmup", label: "Warm-up" },
+              ]}
+              onChange={(v) => updateSet(editing.id, { isWarmup: v === "warmup" })}
+            />
+
+            <SetNote key={editing.id} setId={editing.id} initial={editing.note} />
+
+            <p className="text-small text-ink-muted">
+              Saved as you type. There is no save button.
+            </p>
+
+            <Button full size="lg" onClick={closeSet}>
+              Done
+            </Button>
+            <Button full variant="danger" onClick={removeSet}>
+              Delete set
+            </Button>
+          </div>
+        )}
+      </Sheet>
+    </Screen>
+  );
+}
