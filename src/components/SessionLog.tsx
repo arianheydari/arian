@@ -307,7 +307,7 @@ export function SessionLog({
               e.target.value &&
               updateSession(session.id, { date: fromDateInput(e.target.value) })
             }
-            hint="Moving the date never changes the cycle number."
+            hint="The cycle number stays put."
           />
         )}
       </div>
@@ -346,7 +346,7 @@ export function SessionLog({
       )}
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-micro font-semibold uppercase text-ink-muted">
+        <h2 className="label">
           Sets · <span className="num">{working.length}</span> working
         </h2>
 
@@ -523,7 +523,7 @@ export function SessionLog({
         <div className="flex flex-col gap-5">
           {groups.map((g) => (
             <section key={g.category} className="flex flex-col gap-2">
-              <h3 className="text-micro font-semibold uppercase text-ink-muted">
+              <h3 className="label">
                 {CATEGORY_LABEL[g.category]}
               </h3>
               <ul className="overflow-hidden rounded-md border border-line">

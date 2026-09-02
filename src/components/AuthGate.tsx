@@ -41,7 +41,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       <Failure
         title="The app is not connected"
         message="NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY is missing."
-        hint="Create .env.local in the project root with the project URL and the anon key from the Supabase dashboard, then restart the dev server."
+        hint="Add them to .env.local from the Supabase dashboard, then restart the dev server."
         onRetry={() => window.location.reload()}
       />
     );

@@ -98,8 +98,7 @@ export function LoginScreen() {
         </form>
       </Card>
       <p className="text-small text-ink-muted">
-        One account, made by hand. There is no sign-up and no reset link here:
-        the password is reset from the Supabase dashboard.
+        No sign-up, no reset link. The password is reset in Supabase.
       </p>
     </Screen>
   );

@@ -40,7 +40,7 @@ import { buildReport, formatBig, formatDelta, type Report } from "@/lib/report";
 function PrintHeader({ report }: { report: Report }) {
   return (
     <div data-print-header className="print-only mb-4 border-b border-line pb-2">
-      <p className="text-small uppercase tracking-[0.08em] text-ink-muted">
+      <p className="label">
         Arian · Weighted calisthenics training log
       </p>
       <p className="text-h1 font-semibold text-ink">
@@ -107,7 +107,7 @@ function Header({ report }: { report: Report }) {
     <Card>
       {/* The masthead above already names the program and says whether the
           block is finished, so on paper this card starts at the dates. */}
-      <p className="screen-only text-small uppercase tracking-[0.08em] text-ink-muted">
+      <p className="screen-only label">
         {program.status === "finished" ? "Finished program" : "Active program"}
       </p>
       <h2 className="screen-only mt-1 text-h1 font-semibold text-ink">{program.name}</h2>
@@ -252,7 +252,7 @@ function Narrative({ report }: { report: Report }) {
     );
   }
   if (lines.length === 0) {
-    lines.push("Not enough logged yet to say anything honest about the trend.");
+    lines.push("Not enough logged yet.");
   }
 
   return (
@@ -322,7 +322,7 @@ export default function ReportPage() {
       <Screen title="Report">
         <EmptyState
           title="No program yet"
-          body="A report is built from one program. Start one, log a few sessions, and this screen turns them into real numbers."
+          body="Start a program and log a few sessions."
           action={
             <Link
               href="/programs"

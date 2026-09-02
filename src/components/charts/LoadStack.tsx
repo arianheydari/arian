@@ -136,7 +136,7 @@ export function LoadStack({ points }: { points: SessionPoint[] }) {
   return (
     <Figure
       title="Load stack"
-      subtitle="Working volume per session, split into the part that is me and the part that is iron."
+      subtitle="Working volume per session: me, then iron."
       legend={legend}
       note={
         rows.length === 0

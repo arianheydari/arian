@@ -110,13 +110,13 @@ export default function Page() {
       {active.length === 0 && (
         <EmptyState
           title="No exercises"
-          body="Add your first lift. Keep grips separate: a chin-up is not a pull-up."
+          body="Keep grips separate: a chin-up is not a pull-up."
         />
       )}
 
       {groups.map((g) => (
         <section key={g.category} className="flex flex-col gap-2">
-          <h2 className="text-micro font-semibold uppercase tracking-[0.08em] text-ink-muted">
+          <h2 className="label">
             {CATEGORY_LABEL[g.category]}
           </h2>
           <ul data-list="active" className="flex flex-col">
@@ -141,12 +141,9 @@ export default function Page() {
 
       {archived.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-micro font-semibold uppercase tracking-[0.08em] text-ink-muted">
+          <h2 className="label">
             Archived
           </h2>
-          <p className="text-small text-ink-muted">
-            Hidden from the picker. Every past set is kept.
-          </p>
           <ul
             data-list="archived"
             className="overflow-hidden rounded-md border border-dashed border-line-strong"

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Sans, Martian_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AppBar } from "@/components/ui/AppBar";
 import { TabBar } from "@/components/ui/TabBar";
@@ -7,21 +7,32 @@ import { ServiceWorker } from "@/components/ServiceWorker";
 import { AuthGate } from "@/components/AuthGate";
 import { NetworkBanner } from "@/components/NetworkBanner";
 
-// Instrument Sans reads as language and carries tabular figures, so the log
-// columns line up without a second mono face doing the small numbers.
-const instrument = Instrument_Sans({
-  variable: "--font-instrument",
-  subsets: ["latin"],
+// Switzer reads as language and carries tabular figures, so the log columns
+// line up without a second face doing the small numbers. Self-hosted from
+// src/fonts, which puts it under /_next/ where the service worker already
+// caches the shell — so the type survives aeroplane mode with the app.
+const switzer = localFont({
+  variable: "--font-switzer",
   display: "swap",
+  src: [
+    { path: "../fonts/Switzer-400.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/Switzer-500.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/Switzer-600.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/Switzer-700.woff2", weight: "700", style: "normal" },
+  ],
 });
 
-// Martian Mono is wide and mechanical, like a number stamped into a plate.
-// It is spent only on short strings: titles, hero numbers, eyebrows.
-const martian = Martian_Mono({
-  variable: "--font-martian",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// Clash Display is compact and squared, like a number stamped into a plate.
+// The mono it replaced said the same words in half again the width, which on
+// a phone is the difference between a title and a headline. Short strings
+// only: screen titles, hero numbers.
+const clash = localFont({
+  variable: "--font-clash",
   display: "swap",
+  src: [
+    { path: "../fonts/ClashDisplay-600.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/ClashDisplay-700.woff2", weight: "700", style: "normal" },
+  ],
 });
 
 export const metadata: Metadata = {
@@ -55,7 +66,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${instrument.variable} ${martian.variable}`}>
+    <html lang="en" className={`${switzer.variable} ${clash.variable}`}>
       <body>
         <ServiceWorker />
         <AppBar />

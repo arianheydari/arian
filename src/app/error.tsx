@@ -14,7 +14,7 @@ export default function ErrorScreen({
     <Failure
       title="Something broke"
       message={error.message || "No message came back with the failure."}
-      hint="Trying again rebuilds the screen from the database. If it keeps failing, the app can be closed and opened without losing anything."
+      hint="Nothing is lost. Try again, or close and reopen the app."
       onRetry={reset}
     />
   );

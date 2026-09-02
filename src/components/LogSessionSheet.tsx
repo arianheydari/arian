@@ -113,7 +113,7 @@ export function LogSessionSheet({
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          hint="Backdating is allowed. It never rewinds the loop."
+          hint="Backdating never rewinds the loop."
         />
 
         <Stepper

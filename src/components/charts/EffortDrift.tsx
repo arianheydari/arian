@@ -115,13 +115,8 @@ export function EffortDrift({ points }: { points: EffortPoint[] }) {
   return (
     <Figure
       title="Effort drift"
-      subtitle="How hard each working set felt, against what it actually weighed."
+      subtitle="What each working set weighed, against how hard it felt."
       legend={points.length > 0 ? legend : undefined}
-      note={
-        points.length > 0
-          ? "Solid dots low and to the right are the win: heavier load, lower effort."
-          : undefined
-      }
       table={table}
     >
       {plot()}

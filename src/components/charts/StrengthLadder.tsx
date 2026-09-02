@@ -169,7 +169,7 @@ function Ladder({
   const note = () => {
     if (!picked) return undefined;
     if (picked.points.length < 2) {
-      return "One session so far. A second one turns this into a climb.";
+      return "One session so far.";
     }
     const pct = picked.deltaPct === null ? "" : ` (${picked.deltaPct > 0 ? "+" : "−"}${Math.abs(picked.deltaPct)}%)`;
     return `${formatScore(picked.first, picked.exercise.measure)} to ${formatScore(
@@ -181,7 +181,7 @@ function Ladder({
   return (
     <Figure
       title={title}
-      subtitle={`${scoreLabel(picked?.exercise.measure ?? "reps")} per session, one lift at a time.`}
+      subtitle={`${scoreLabel(picked?.exercise.measure ?? "reps")} per session.`}
       legend={picked ? legend : undefined}
       note={note()}
       table={table}

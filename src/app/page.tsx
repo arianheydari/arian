@@ -66,7 +66,7 @@ export default function TodayPage() {
       <Screen title="Today">
         <EmptyState
           title="No program yet"
-          body="Build the repeating loop first. Then this screen always knows which slot is next."
+          body="Build the loop first."
           action={
             <Link
               href="/programs"
@@ -171,7 +171,7 @@ export default function TodayPage() {
         /* The one card on this screen, because starting the session is the
            one thing the screen is for. Everything under it is reference. */
         <Card>
-          <p className="text-micro font-semibold uppercase tracking-[0.08em] text-ink-muted">
+          <p className="label">
             Next up
           </p>
           <p data-next className="stamp mt-2 text-display font-bold text-ink">
@@ -192,15 +192,11 @@ export default function TodayPage() {
               Other slot or date
             </Button>
           </div>
-
-          <p className="mt-3 text-small text-ink-muted">
-            Rest slots are skipped for you. Sets are logged on the next screen.
-          </p>
         </Card>
       ) : (
         <EmptyState
           title="No work slots"
-          body="Every slot in this loop is a rest day. Add a work slot to the program."
+          body="Every slot in this loop is rest."
         />
       )}
 
@@ -218,10 +214,6 @@ export default function TodayPage() {
               ? "Never backed up"
               : `Last backup was ${backup.daysSince} days ago`}
           </p>
-          <p className="mt-1 text-small text-ink-muted">
-            Clearing this browser would take every session with it. The backup is
-            one file.
-          </p>
           <Link
             href="/settings"
             className="mt-2 inline-flex min-h-[var(--tap)] items-center text-body font-medium text-accent underline underline-offset-4"
@@ -237,7 +229,7 @@ export default function TodayPage() {
       {pace && (
         <section className="flex items-end justify-between gap-4 border-y border-line py-4">
           <div>
-            <p className="text-micro font-semibold uppercase tracking-[0.08em] text-ink-muted">
+            <p className="label">
               Days per cycle
             </p>
             <p className="mt-1.5 flex items-baseline gap-2 text-ink">
@@ -261,7 +253,7 @@ export default function TodayPage() {
 
       {sessions.length > 0 && (
         <section className="flex flex-col">
-          <h2 className="text-micro font-semibold uppercase tracking-[0.08em] text-ink-muted">
+          <h2 className="label">
             Logged so far
           </h2>
           <ul data-list="sessions" className="mt-2 flex flex-col">

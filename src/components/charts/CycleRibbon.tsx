@@ -149,9 +149,8 @@ export function CycleRibbon({ cycles }: { cycles: RibbonCycle[] }) {
   return (
     <Figure
       title="Cycle ribbon"
-      subtitle="The whole program as one woven band. One cluster is one lap of the loop."
+      subtitle="The whole program. One cluster is one lap."
       legend={legend}
-      note="Gaps in a cluster are slots that were never logged. A ring means a record was set that day."
       table={table}
     >
       {body()}

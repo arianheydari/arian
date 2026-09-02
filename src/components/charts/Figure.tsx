@@ -67,7 +67,9 @@ export function Figure({
   subtitle: string;
   /** Required from two marks up. One series needs none: the title names it. */
   legend?: LegendItem[];
-  /** The one sentence the chart is trying to say. */
+  /** The finding, and only a finding: one sentence that carries a number the
+      chart worked out. The "how to read this" notes that used to sit here
+      were teaching, and after the second reading a teacher is just noise. */
   note?: string;
   table?: TableData;
   children: ReactNode;

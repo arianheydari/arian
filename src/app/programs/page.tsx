@@ -173,7 +173,7 @@ export default function Page() {
           {programs.length === 0 && (
             <EmptyState
               title="No program yet"
-              body="A program is a repeating loop of work and rest days, not a weekday schedule. Start one to see what is next."
+              body="A repeating loop of work and rest days, not a weekday schedule."
             />
           )}
         </>
@@ -262,7 +262,7 @@ export default function Page() {
           </ul>
 
           {/* The cap that makes it a loop rather than a list. */}
-          <p className="mt-2 flex items-center gap-3 text-micro font-semibold uppercase tracking-[0.08em] text-ink-muted">
+          <p className="mt-2 flex items-center gap-3 label">
             <span aria-hidden className="flex w-3 shrink-0 justify-center">
               <Repeat size={14} weight="bold" />
             </span>
@@ -300,7 +300,7 @@ export default function Page() {
 
       {past.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-micro font-semibold uppercase text-ink-muted">
+          <h2 className="label">
             Finished
           </h2>
           <ul
@@ -330,7 +330,7 @@ export default function Page() {
             value={name}
             autoFocus
             onChange={(e) => setName(e.target.value)}
-            hint="Starts with the default loop: Pull, Rest, Push, Legs, Rest."
+            hint="Starts with Pull, Rest, Push, Legs, Rest."
           />
           <Input
             label="Start date"
@@ -347,7 +347,7 @@ export default function Page() {
             min={1}
             value={targetCycles}
             onChange={(e) => setTargetCycles(e.target.value)}
-            hint="Optional. Leave empty to end the program by date instead."
+            hint="Optional. Otherwise it ends by date."
           />
           <Button full size="lg" onClick={create} disabled={!name.trim()}>
             Start program

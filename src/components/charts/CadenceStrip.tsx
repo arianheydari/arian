@@ -147,7 +147,7 @@ export function CadenceStrip({
   return (
     <Figure
       title="Cadence strip"
-      subtitle="How many real days each lap of the loop took."
+      subtitle="Real days per lap of the loop."
       legend={points.length > 0 ? legend : undefined}
       note={
         points.length > 0

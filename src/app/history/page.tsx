@@ -49,7 +49,7 @@ function Records() {
     return (
       <EmptyState
         title="No records yet"
-        body="A working set becomes a record when its e1RM, or its hold score, beats every set of that lift before it."
+        body="A working set that beats every set of that lift before it."
       />
     );
   }
@@ -149,7 +149,7 @@ function Sessions({ onOpen }: { onOpen: (id: string) => void }) {
     return (
       <EmptyState
         title="No sessions yet"
-        body="Every workout you log appears here, newest first. You can also add one you forgot to log."
+        body="Newest first, once you log one."
         action={
           <Link
             href="/"

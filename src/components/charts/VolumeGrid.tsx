@@ -81,8 +81,7 @@ export function VolumeGrid({ series }: { series: ExerciseSeries[] }) {
   return (
     <Figure
       title="Volume grid"
-      subtitle="Work done per session, one small line per lift. Each line has its own scale."
-      note="Compare a line with itself, never with its neighbour. The shape is the message."
+      subtitle="One line per lift. Each has its own scale."
       table={table}
     >
       {withWork.length === 0 ? (
