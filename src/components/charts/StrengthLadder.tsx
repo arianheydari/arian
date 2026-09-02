@@ -215,7 +215,7 @@ export function StrengthLadder({ series }: { series: ExerciseSeries[] }) {
               onClick={() => setPickedId(s.exercise.id)}
               className={`no-select min-h-[var(--tap)] rounded-md px-3 text-small font-medium ${
                 on
-                  ? "bg-accent text-white"
+                  ? "bg-accent text-paper"
                   : "border border-line-strong bg-surface text-ink-muted active:bg-sunken"
               }`}
             >

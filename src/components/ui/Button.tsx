@@ -7,11 +7,13 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "md" | "lg";
 
 const VARIANT: Record<Variant, string> = {
-  // Contrast checked: white on #1b4de4 is 7.4:1.
-  primary: "bg-accent text-white active:bg-accent-press",
+  // Chalk is the only interactive colour in IRON, so the primary action is a
+  // block of it. Iron on chalk measures 16.4:1 — the brightest thing on the
+  // screen is always the thing to press.
+  primary: "bg-accent text-paper active:bg-accent-press",
   secondary: "bg-surface text-ink border border-line-strong active:bg-sunken",
   ghost: "bg-transparent text-ink-muted active:bg-sunken",
-  danger: "bg-surface text-negative border border-negative/30 active:bg-negative/5",
+  danger: "bg-surface text-negative border border-negative/40 active:bg-negative/10",
 };
 
 const SIZE: Record<Size, string> = {

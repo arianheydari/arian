@@ -14,7 +14,7 @@ export function AppBar() {
             of height like every other one. */}
         <Link
           href="/"
-          className="flex min-h-[var(--tap)] items-center text-h2 font-semibold tracking-tight text-ink"
+          className="stamp flex min-h-[var(--tap)] items-center text-h2 font-bold text-ink"
         >
           Arian
         </Link>

@@ -82,7 +82,7 @@ function Stat({
   return (
     <div data-stat={label} className="rounded-md border border-line p-3">
       <p className="text-small text-ink-muted">{label}</p>
-      <p className={`num mt-1 text-h1 font-semibold ${colour}`}>{value}</p>
+      <p className={`stamp mt-1 text-h1 font-semibold ${colour}`}>{value}</p>
       {hint && <p className="mt-0.5 text-small text-ink-muted">{hint}</p>}
     </div>
   );
@@ -121,18 +121,18 @@ function Header({ report }: { report: Report }) {
       <dl className="mt-4 grid grid-cols-3 gap-3">
         <div>
           <dt className="text-small text-ink-muted">Cycles done</dt>
-          <dd className="num text-h2 font-semibold text-ink">{report.cyclesCompleted}</dd>
+          <dd className="stamp text-h2 font-semibold text-ink">{report.cyclesCompleted}</dd>
         </div>
         <div>
           <dt className="text-small text-ink-muted">Sessions</dt>
-          <dd className="num text-h2 font-semibold text-ink">
+          <dd className="stamp text-h2 font-semibold text-ink">
             {points.length}
             <span className="text-body font-normal text-ink-muted">/{plannedSessions}</span>
           </dd>
         </div>
         <div>
           <dt className="text-small text-ink-muted">Skipped</dt>
-          <dd className="num text-h2 font-semibold text-ink">{skipped}</dd>
+          <dd className="stamp text-h2 font-semibold text-ink">{skipped}</dd>
         </div>
       </dl>
     </Card>
@@ -147,9 +147,9 @@ function Headline({ report }: { report: Report }) {
       {/* One hero per view: the whole program, in one number. */}
       <div data-hero className="mb-4">
         <p className="text-small text-ink-muted">Total working volume</p>
-        <p className="text-[2.75rem] font-semibold leading-none tracking-tight text-ink">
+        <p className="stamp text-[2.5rem] font-bold leading-none text-ink">
           {formatBig(volume)}
-          <span className="ml-2 text-h2 font-medium text-ink-muted">kg</span>
+          <span className="ml-2 font-sans text-h2 font-medium text-ink-muted">kg</span>
         </p>
         <p className="mt-1 text-small text-ink-muted">
           Load times reps, warm-ups left out, computed on body plus plate.

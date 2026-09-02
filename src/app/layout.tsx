@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, JetBrains_Mono } from "next/font/google";
+import { Instrument_Sans, Martian_Mono } from "next/font/google";
 import "./globals.css";
 import { AppBar } from "@/components/ui/AppBar";
 import { TabBar } from "@/components/ui/TabBar";
@@ -7,15 +7,20 @@ import { ServiceWorker } from "@/components/ServiceWorker";
 import { AuthGate } from "@/components/AuthGate";
 import { NetworkBanner } from "@/components/NetworkBanner";
 
-const outfit = Outfit({
-  variable: "--font-outfit",
+// Instrument Sans reads as language and carries tabular figures, so the log
+// columns line up without a second mono face doing the small numbers.
+const instrument = Instrument_Sans({
+  variable: "--font-instrument",
   subsets: ["latin"],
   display: "swap",
 });
 
-const jetbrains = JetBrains_Mono({
-  variable: "--font-jetbrains",
+// Martian Mono is wide and mechanical, like a number stamped into a plate.
+// It is spent only on short strings: titles, hero numbers, eyebrows.
+const martian = Martian_Mono({
+  variable: "--font-martian",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -27,7 +32,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Arian",
-    statusBarStyle: "default",
+    statusBarStyle: "black",
   },
   // Next emits mobile-web-app-capable. Older iOS still reads the apple- form.
   other: { "apple-mobile-web-app-capable": "yes" },
@@ -44,13 +49,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f2f3f5",
-  colorScheme: "light",
+  themeColor: "#14120f",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${outfit.variable} ${jetbrains.variable}`}>
+    <html lang="en" className={`${instrument.variable} ${martian.variable}`}>
       <body>
         <ServiceWorker />
         <AppBar />

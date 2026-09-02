@@ -85,7 +85,7 @@ function Records() {
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-2">
-                <span className="num text-right text-h2 font-semibold text-ink">
+                <span className="stamp text-right text-h2 font-semibold text-ink">
                   {formatScore(row.best.score, row.exercise.measure)}
                 </span>
                 <CaretRight size={16} className="text-ink-faint" />
@@ -208,9 +208,9 @@ function Sessions({ onOpen }: { onOpen: (id: string) => void }) {
             {/* The day's top working set. It is what the session is
                 remembered by, and it makes the row readable at arm's length. */}
             {top ? (
-              <span className="num shrink-0 text-right text-h1 font-semibold leading-none text-ink">
+              <span className="stamp shrink-0 text-right text-h1 font-semibold leading-none text-ink">
                 {Math.round((top.body + top.added) * 10) / 10}
-                <span className="ml-1 text-small font-normal text-ink-muted">kg</span>
+                <span className="ml-1 font-sans text-small font-normal text-ink-muted">kg</span>
               </span>
             ) : (
               <CaretRight size={16} className="mt-1 shrink-0 text-ink-faint" />

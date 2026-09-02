@@ -38,9 +38,11 @@ export function Segmented<T extends string>({
               className={cn(
                 "no-select min-h-[var(--tap)] flex-1 rounded-sm px-2 text-small font-medium",
                 "transition-colors",
+                // On a dark ground the chosen pill has to be LIGHTER than its
+                // track, not whiter-than-white. A raised key on a black panel.
                 on
-                  ? "bg-surface text-ink shadow-card"
-                  : "text-ink-muted active:bg-surface/60",
+                  ? "bg-line-strong/30 text-ink shadow-card"
+                  : "text-ink-muted active:bg-line-strong/15",
               )}
             >
               {o.label}

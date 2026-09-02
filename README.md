@@ -43,7 +43,38 @@ of its slot label, so renaming "Legs" to "Lower" leaves old sessions reading
   Security. Browser only: no server components, no route handlers, no proxy
 - Custom SVG charts, no chart library
 - PWA, installable. The shell opens offline; the data does not
-- Light mode only, by decision. Kilograms only.
+- Dark only, by decision — see "The look" below. Kilograms only.
+
+## The look — IRON
+
+Dark only. The gym at night: worn rubber underfoot, chalk on the hands. One
+rule holds the whole design together:
+
+> **Colour means weight. Nothing else.**
+
+Competition plates are already colour-coded, and every gym on earth uses the
+same code — red 25, blue 20, yellow 15, green 10, white 5, chrome 1.25. So a
+load bar is not an abstract accent. It is the grey mass of your bodyweight,
+then the plates you would actually hang on the belt, heaviest first. Read the
+bar, know the loadout, never read a digit. Band assistance is negative weight,
+so it is a hatched notch bitten back out of the mass.
+
+That is only true if nothing competes, so every control — buttons, links, the
+lit tab, the focus ring — is chalk. Chalk means *touch me*. Gold means *record*,
+and nothing else in the app is allowed to wear it.
+
+Numbers are set in **Martian Mono**, which looks like a number stamped into a
+plate; it is spent only on titles and figures. Everything read as language is
+**Instrument Sans**, whose tabular figures keep the log columns lined up.
+
+Tokens live at the top of [`src/app/globals.css`](src/app/globals.css). The
+signature is [`LoadBar`](src/components/ui/LoadBar.tsx), and the plate
+arithmetic behind it is `platesFor` in [`src/lib/load.ts`](src/lib/load.ts).
+Open `/kit` to check the whole system on a phone.
+
+The printed report flips to ink on white paper. That is print, not a second
+theme: the `@media print` block redefines every token, so any component built
+on the tokens prints correctly without knowing print exists.
 
 ## Data
 

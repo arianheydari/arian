@@ -24,7 +24,9 @@ export function Screen({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-5 pt-5">
+    /* data-screen is what the one entrance in globals.css hangs off: the
+       masthead lands, then each block under it settles a beat later, once. */
+    <div data-screen className="flex flex-col gap-5 pt-5">
       {/* "Report" is a tab name, not a document title. On paper the report
           brings its own header, so the screen title stays on the screen. */}
       <header
@@ -32,9 +34,9 @@ export function Screen({
         className="screen-only flex items-end justify-between gap-3 border-b border-line pb-3"
       >
         <div className="min-w-0">
-          <h1 className="text-display font-semibold tracking-tight text-ink">{title}</h1>
+          <h1 className="stamp text-display font-bold text-ink">{title}</h1>
           {status && (
-            <p className="num mt-1 text-small text-ink-muted">{status}</p>
+            <p className="num mt-1.5 text-small text-ink-muted">{status}</p>
           )}
         </div>
         {aside && <div className="shrink-0">{aside}</div>}

@@ -120,4 +120,6 @@ export const INK = {
   sunken: "var(--color-sunken)",
   positive: "var(--color-positive)",
   negative: "var(--color-negative)",
+  /* A record is the only thing in the app allowed to wear gold. */
+  record: "var(--color-record)",
 } as const;

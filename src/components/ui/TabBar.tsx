@@ -37,10 +37,19 @@ export function TabBar() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "no-select flex h-[var(--tab-bar-h)] flex-col items-center justify-center gap-1",
+                  "no-select relative flex h-[var(--tab-bar-h)] flex-col items-center justify-center gap-1",
                   active ? "text-accent" : "text-ink-muted",
                 )}
               >
+                {/* Colour means weight in IRON, so a lit tab cannot use it.
+                    The tab that is on gets chalk and a struck mark above it,
+                    the way a lane is marked on a platform. */}
+                {active && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-x-0 top-0 mx-auto h-0.5 w-8 rounded-b-full bg-accent"
+                  />
+                )}
                 <Icon size={22} weight={active ? "fill" : "regular"} />
                 <span className="text-micro font-medium tracking-normal">{label}</span>
               </Link>

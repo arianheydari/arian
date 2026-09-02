@@ -314,13 +314,15 @@ export function SessionLog({
 
       {/* Detected on save, shown at once. PLAN.md section 5. */}
       {prSet && prExercise && prScore !== null && (
+        /* The one loud thing in the app. Gold, and it stamps in rather than
+           fading, because a record is struck, not eased into. */
         <div
           data-pr-banner
-          className="flex items-start gap-3 rounded-lg border border-accent bg-accent-soft px-4 py-3"
+          className="stamp-in flex items-start gap-3 rounded-lg border border-record/50 bg-record/10 px-4 py-3"
         >
-          <Trophy size={22} weight="fill" className="mt-0.5 shrink-0 text-accent" />
+          <Trophy size={22} weight="fill" className="mt-0.5 shrink-0 text-record" />
           <div className="flex-1">
-            <p className="text-body font-semibold text-ink">
+            <p className="text-body font-semibold text-record">
               Personal record — {prExercise.name}
             </p>
             <p className="num mt-0.5 text-small text-ink-muted">
@@ -332,7 +334,7 @@ export function SessionLog({
           <button
             type="button"
             onClick={() => setCelebrate(null)}
-            className="no-select text-small font-medium text-accent"
+            className="no-select text-small font-medium text-ink-muted"
           >
             Hide
           </button>
@@ -396,7 +398,7 @@ export function SessionLog({
                           {prIds?.has(s.id) && (
                             <span
                               data-pr
-                              className="flex shrink-0 items-center gap-1 rounded-sm bg-accent-soft px-1.5 py-0.5 text-micro font-semibold uppercase text-accent"
+                              className="flex shrink-0 items-center gap-1 rounded-sm bg-record px-1.5 py-0.5 text-micro font-semibold uppercase text-paper"
                             >
                               <Trophy size={11} weight="fill" />
                               PR
@@ -411,9 +413,15 @@ export function SessionLog({
 
                       {/* The load is what the row is for, so it is the number
                           the eye lands on first. */}
-                      <span className="num shrink-0 text-right text-h1 font-semibold leading-none text-ink">
+                      <span
+                        className={`stamp shrink-0 text-right text-h1 font-semibold leading-none ${
+                          prIds?.has(s.id) ? "flare text-record" : "text-ink"
+                        }`}
+                      >
                         {load ?? "—"}
-                        <span className="ml-1 text-small font-normal text-ink-muted">kg</span>
+                        <span className="ml-1 font-sans text-small font-normal text-ink-muted">
+                          kg
+                        </span>
                       </span>
                     </span>
 

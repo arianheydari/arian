@@ -26,6 +26,62 @@ export function formatEffort(set: Pick<SetEntry, "reps" | "seconds">) {
   return `${set.reps ?? 0} reps`;
 }
 
+/* -------------------------------------------------------------- the plates */
+
+/**
+ * Competition plate weights, heaviest first, and the colour every gym on
+ * earth already agrees on. The load bar draws these, so a bar is not an
+ * abstract accent — it is the plates you would hang on the belt.
+ */
+export const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25] as const;
+
+export type Plate = (typeof PLATES)[number];
+
+const PLATE_TOKEN: Record<Plate, string> = {
+  25: "var(--color-plate-25)",
+  20: "var(--color-plate-20)",
+  15: "var(--color-plate-15)",
+  10: "var(--color-plate-10)",
+  5: "var(--color-plate-5)",
+  2.5: "var(--color-plate-2)",
+  1.25: "var(--color-plate-1)",
+};
+
+export function plateColor(kg: Plate) {
+  return PLATE_TOKEN[kg];
+}
+
+/**
+ * Breaks added weight into the plates you would actually pick up: greedy,
+ * heaviest first, which is how anyone loads a belt. Anything left under the
+ * smallest plate is folded onto the lightest one rather than dropped, so the
+ * segments always add up to the number printed beside them.
+ *
+ * Only meaningful for positive weight. Band assistance is negative and is
+ * drawn as a notch taken back off the mass, not as plates.
+ */
+export function platesFor(addedKg: number): Plate[] {
+  if (addedKg <= 0) return [];
+  const out: Plate[] = [];
+  let left = addedKg;
+  for (const p of PLATES) {
+    // Guard the loop: 40 plates is already an unreadable bar, and a rounding
+    // remainder must never spin here forever.
+    while (left >= p - 1e-9 && out.length < 40) {
+      out.push(p);
+      left = Math.round((left - p) * 1000) / 1000;
+    }
+  }
+  if (left > 1e-9) out.push(1.25);
+  return out;
+}
+
+/** "20 + 10 + 2.5" — the loadout, written the way you would say it. */
+export function formatLoadout(addedKg: number) {
+  const plates = platesFor(addedKg);
+  return plates.length > 0 ? plates.join(" + ") : "";
+}
+
 /* ------------------------------------------------------------- the records */
 
 /** Epley. Rep-based lifts only: a hold has no rep count to extrapolate from. */

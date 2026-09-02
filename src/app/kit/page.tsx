@@ -5,9 +5,19 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
+import { LoadBar } from "@/components/ui/LoadBar";
 import { Screen } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
 import { Stepper } from "@/components/ui/Stepper";
+import { PLATES, formatLoadout, plateColor } from "@/lib/load";
+
+/** One shared scale, the way a real list of sets is drawn. */
+const BAR_ROWS = [
+  { name: "Weighted Pull-up", body: 82, added: 20 },
+  { name: "Weighted Pull-up", body: 82, added: 37.5 },
+  { name: "Weighted Dip", body: 82, added: -15 },
+  { name: "Push-up", body: 53.3, added: 0 },
+];
 
 /**
  * Sprint 0 verification surface. Renders every base component so the tokens,
@@ -79,23 +89,79 @@ export default function KitPage() {
         </div>
       </Card>
 
+      {/* The signature. If this reads wrong on a phone, the whole direction
+          reads wrong, so it is checked here before anything else. */}
+      <Card title="Load bars">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap gap-1.5">
+            {PLATES.map((p) => (
+              <span
+                key={p}
+                className="flex items-center gap-1.5 rounded-sm border border-line bg-sunken px-2 py-1"
+              >
+                <i
+                  aria-hidden
+                  className="h-3 w-3 rounded-[2px]"
+                  style={{ background: plateColor(p) }}
+                />
+                <span className="num text-micro text-ink-muted">{p} kg</span>
+              </span>
+            ))}
+          </div>
+
+          <ul className="flex flex-col gap-3">
+            {BAR_ROWS.map((r, i) => (
+              <li key={i} className="flex flex-col gap-1.5">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="text-small font-medium text-ink">{r.name}</span>
+                  <span className="stamp text-small font-semibold text-ink">
+                    {Math.round((r.body + r.added) * 10) / 10} kg
+                  </span>
+                </span>
+                <LoadBar body={r.body} added={r.added} max={119.5} />
+                <span className="num text-micro text-ink-muted">
+                  {r.added > 0
+                    ? `${r.body} body + ${formatLoadout(r.added)}`
+                    : r.added < 0
+                      ? `${r.body} body − ${-r.added} band`
+                      : `${r.body} body, no plate`}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <p className="text-small text-ink-muted">
+            Colour is the plate you would hang on the belt, so the bar tells you
+            the loadout before you read the number.
+          </p>
+        </div>
+      </Card>
+
       <Card title="Numbers">
         <dl className="grid grid-cols-2 gap-4">
           <div>
             <dt className="text-small text-ink-muted">Total load</dt>
-            <dd className="num text-h1 text-ink">94.2 kg</dd>
+            <dd className="stamp text-h1 font-semibold text-ink">94.2 kg</dd>
           </div>
           <div>
             <dt className="text-small text-ink-muted">Estimated 1RM</dt>
-            <dd className="num text-h1 text-ink">109.9 kg</dd>
+            <dd className="stamp text-h1 font-semibold text-ink">109.9 kg</dd>
           </div>
           <div>
             <dt className="text-small text-ink-muted">Change</dt>
-            <dd className="num text-h1 text-positive">+8.4 kg</dd>
+            <dd className="stamp text-h1 font-semibold text-positive">+8.4 kg</dd>
           </div>
           <div>
             <dt className="text-small text-ink-muted">Consistency</dt>
-            <dd className="num text-h1 text-negative">+1.4 days</dd>
+            <dd className="stamp text-h1 font-semibold text-negative">+1.4 days</dd>
+          </div>
+          <div>
+            <dt className="text-small text-ink-muted">Record</dt>
+            <dd className="stamp text-h1 font-semibold text-record">118.0 kg</dd>
+          </div>
+          <div>
+            <dt className="text-small text-ink-muted">Caution</dt>
+            <dd className="stamp text-h1 font-semibold text-warn">6.4 days</dd>
           </div>
         </dl>
       </Card>

@@ -174,7 +174,7 @@ export default function TodayPage() {
           <p className="text-micro font-semibold uppercase tracking-[0.08em] text-ink-muted">
             Next up
           </p>
-          <p data-next className="mt-1.5 text-display font-semibold tracking-tight text-ink">
+          <p data-next className="stamp mt-2 text-display font-bold text-ink">
             {next.slot?.label ?? `Slot ${next.slotOrder}`}
             {next.slot?.category ? ` — ${CATEGORY_LABEL[next.slot.category]}` : ""}
           </p>
@@ -240,11 +240,11 @@ export default function TodayPage() {
             <p className="text-micro font-semibold uppercase tracking-[0.08em] text-ink-muted">
               Days per cycle
             </p>
-            <p className="num mt-1 flex items-baseline gap-2 text-ink">
-              <span className="text-[2.25rem] font-semibold leading-none tracking-tight">
+            <p className="mt-1.5 flex items-baseline gap-2 text-ink">
+              <span className="stamp text-[2.25rem] font-bold leading-none">
                 {pace.avgDaysPerCycle.toFixed(1)}
               </span>
-              <span className="text-small text-ink-muted">planned {pace.planned}</span>
+              <span className="num text-small text-ink-muted">planned {pace.planned}</span>
             </p>
           </div>
           <p

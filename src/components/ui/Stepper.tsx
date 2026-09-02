@@ -51,10 +51,13 @@ export function Stepper({
     else onChange(clamp(parsed));
   };
 
+  // heft is the press: it sinks hard and comes back with a touch of overshoot,
+  // so plus and minus feel like moving something with mass rather than
+  // flipping a switch. See globals.css.
   const btn =
-    "no-select flex h-[var(--tap-lg)] w-[var(--tap-lg)] shrink-0 items-center " +
+    "heft no-select flex h-[var(--tap-lg)] w-[var(--tap-lg)] shrink-0 items-center " +
     "justify-center rounded-md border border-line-strong bg-surface text-ink " +
-    "active:bg-sunken active:translate-y-px disabled:opacity-30 " +
+    "active:bg-sunken disabled:opacity-30 " +
     "disabled:pointer-events-none";
 
   return (
@@ -83,7 +86,7 @@ export function Stepper({
         >
           <input
             id={id}
-            className="num w-full bg-transparent text-center text-h1 text-ink outline-none placeholder:text-ink-faint"
+            className="stamp w-full bg-transparent text-center text-h1 font-semibold text-ink outline-none placeholder:text-ink-faint"
             inputMode="decimal"
             /* A minus sign is valid input. Band assistance is negative weight. */
             pattern="-?[0-9]*[.,]?[0-9]*"

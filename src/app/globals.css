@@ -1,48 +1,95 @@
 @import "tailwindcss";
 
 /* =========================================================================
-   Arian design tokens. Light mode only, by decision. See PLAN.md section 2.
+   Arian design tokens — IRON.
+
+   Dark only, by decision. The gym at night: worn rubber underfoot, chalk on
+   the hands, and the only colour in the room is the colour of the iron.
+
+   The rule that holds the whole thing together:
+
+       COLOUR MEANS WEIGHT. NOTHING ELSE.
+
+   Competition plates are already colour-coded and every gym on earth uses
+   the same code — red 25, blue 20, yellow 15, green 10, white 5, chrome
+   1.25. So a load bar is not an abstract accent; it is the plates you would
+   actually hang on the belt, in the order you would hang them. Read the bar,
+   know the loadout, never read a digit.
+
+   That is only true if nothing else competes. So every control — buttons,
+   links, the lit tab, the focus ring — is chalk. Chalk means "touch me".
+   Colour means "this much iron". The three state tokens are deliberately
+   softer and lighter than any plate, and they only ever colour text, never
+   a bar segment, so context keeps them apart.
+
    Radius lock: 8 (controls) / 12 (buttons, steppers) / 16 (cards, sheets).
-   Accent lock: one accent (electric blue). Semantic tokens are state only.
    ========================================================================= */
 
 @theme {
-  /* Surfaces and ink */
-  --color-paper: #f2f3f5;
-  --color-surface: #ffffff;
-  --color-sunken: #e9ebef;
-  --color-ink: #101418;
-  --color-ink-muted: #5a646e;
-  /* Faint is decoration and placeholder only: 4.0:1 clears the 3:1 a non-text
-     mark needs, and never the 4.5:1 real text needs. Text uses muted. */
-  --color-ink-faint: #767f8b;
-  --color-line: #dfe3e8;
-  --color-line-strong: #c6ccd4;
+  /* Surfaces and ink. Every neutral is pulled a few degrees warm, because
+     rubber flooring and chalk dust are warm and a blue-grey black is a
+     screen, not a room. */
+  --color-paper: #14120f;
+  --color-surface: #1d1a16;
+  --color-sunken: #262119;
+  --color-ink: #f3efe7;
+  --color-ink-muted: #948c7e;
+  /* Faint is decoration and placeholder only: 3.3:1 clears the 3:1 a
+     non-text mark needs, and never the 4.5:1 real text needs. */
+  --color-ink-faint: #6e675c;
+  --color-line: #2e2922;
+  --color-line-strong: #736b5c;
 
-  /* The one accent */
-  --color-accent: #1b4de4;
-  --color-accent-press: #143bb0;
-  --color-accent-soft: #e7edff;
+  /* Chalk is the only interactive colour. Measured 16.4:1 on paper. */
+  --color-accent: #f3efe7;
+  --color-accent-press: #d8d2c6;
+  --color-accent-soft: #2b2620;
 
-  /* Semantic state only. Not decoration. */
-  --color-positive: #0f7a4e;
-  --color-negative: #b4231c;
-  --color-warn: #945a09;
+  /* State. Text only, never a bar. Lighter and softer than every plate. */
+  --color-positive: #5cc98f;
+  --color-negative: #f2736a;
+  /* Caution is a dusty amber, deliberately low in chroma, so it can never be
+     mistaken for the record gold below. One glows, the other does not. */
+  --color-warn: #c9954f;
 
-  /* Chart pair: the core promise. Body is the mass, plate is the margin. */
-  --color-load-body: #7e8996;
-  --color-load-added: #1b4de4;
+  /* Beating a personal record is what this whole app is for, so it owns the
+     one bright colour in the room and nothing else is allowed to wear it. */
+  --color-record: #ffc233;
 
-  /* Type */
-  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
+  /* ---------------------------------------------------------------------
+     The plates. IWF competition colours, lifted a step for a dark ground.
+     Every one clears 3:1 on the bar track, so the mark is legible as a
+     mark. These appear inside a load bar and nowhere else.
+     --------------------------------------------------------------------- */
+  --color-plate-25: #e03a34;
+  --color-plate-20: #2a6ee8;
+  --color-plate-15: #e5a812;
+  --color-plate-10: #1aa869;
+  --color-plate-5: #ede8de;
+  --color-plate-2: #e03a34;
+  --color-plate-1: #a49a8c;
+
+  /* Your body: the mass under every plate. Carries no hue on purpose — it
+     is not a category, it is the constant you bring to the bar. */
+  --color-load-body: #7d7466;
+  /* Kept for the charts, which draw one summed "added" mass rather than a
+     loadout. A chart bar is a total, not a thing you pick up. */
+  --color-load-added: #e5a812;
+
+  /* Type. Martian Mono is wide and mechanical, like a stamped number, so it
+     is spent only on short strings: screen titles, hero numbers, eyebrows.
+     Instrument Sans carries everything that is read as language, and its
+     tabular figures keep the log columns lined up without a second mono. */
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-martian), ui-monospace, "SFMono-Regular", monospace;
+  --font-mono: var(--font-martian), ui-monospace, "SFMono-Regular", monospace;
 
   --text-display: 2rem;
   --text-display--line-height: 1.05;
-  --text-display--letter-spacing: -0.03em;
+  --text-display--letter-spacing: -0.05em;
   --text-h1: 1.5rem;
   --text-h1--line-height: 1.15;
-  --text-h1--letter-spacing: -0.02em;
+  --text-h1--letter-spacing: -0.03em;
   --text-h2: 1.1875rem;
   --text-h2--line-height: 1.25;
   --text-h2--letter-spacing: -0.01em;
@@ -59,14 +106,20 @@
   --radius-md: 12px;
   --radius-lg: 16px;
 
-  /* Shadows, tinted to the ink hue. Never pure black. */
-  --shadow-card: 0 1px 2px rgb(16 20 24 / 0.05);
-  --shadow-raised: 0 1px 2px rgb(16 20 24 / 0.06), 0 10px 28px -14px rgb(16 20 24 / 0.28);
-  --shadow-sheet: 0 -2px 8px rgb(16 20 24 / 0.06), 0 -24px 60px -28px rgb(16 20 24 / 0.35);
+  /* Shadows. On a dark ground a drop shadow is nearly invisible, so lift is
+     carried by a hairline of light along the top edge instead — the way a
+     raised object catches the room. The cast shadow only anchors it. */
+  --shadow-card: inset 0 1px 0 rgb(243 239 231 / 0.04);
+  --shadow-raised:
+    inset 0 1px 0 rgb(243 239 231 / 0.07),
+    0 12px 32px -18px rgb(0 0 0 / 0.9);
+  --shadow-sheet:
+    inset 0 1px 0 rgb(243 239 231 / 0.08),
+    0 -24px 60px -20px rgb(0 0 0 / 0.85);
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
   /* Minimum thumb target at the gym. */
   --tap: 44px;
@@ -80,6 +133,7 @@
 html {
   height: 100%;
   -webkit-text-size-adjust: 100%;
+  background: var(--color-paper);
 }
 
 body {
@@ -94,9 +148,18 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Every number in this app is tabular. Columns must line up. */
+/* Every number in this app is tabular. Columns must line up. Instrument Sans
+   carries real tabular figures, so small inline numbers stay in the reading
+   face and only the big ones get stamped. */
 .num {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* The stamped face. Screen titles, hero numbers, eyebrows — short strings
+   with room around them, which is the only place a face this wide belongs. */
+.stamp {
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
 }
@@ -112,6 +175,106 @@ body {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* =========================================================================
+   Motion. Six moves, and every one of them makes a number easier to read or
+   a moment easier to feel. Nothing here is decoration.
+   ========================================================================= */
+
+/* 1. The bar loads left to right: your mass slides in, then each plate lands
+      on top of it in the order you would hang them. The core promise,
+      animating itself. */
+@keyframes load-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+[data-load-bar] > * {
+  transform-origin: left center;
+  animation: load-in 420ms cubic-bezier(0.16, 0.9, 0.3, 1) backwards;
+}
+
+/* 2. One entrance, not twelve. A screen settles once, in a single short
+      sequence, and then holds still. Motion everywhere is what makes an app
+      feel cheap. Only the first few children stagger; below the fold there
+      is nothing to reveal. */
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-screen] > * {
+  animation: settle 360ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+[data-screen] > *:nth-child(2) {
+  animation-delay: 45ms;
+}
+[data-screen] > *:nth-child(3) {
+  animation-delay: 90ms;
+}
+[data-screen] > *:nth-child(4) {
+  animation-delay: 135ms;
+}
+[data-screen] > *:nth-child(n + 5) {
+  animation-delay: 170ms;
+}
+
+/* 3. A record gets a real moment. Beating a personal record is the whole
+      point of this app, and it used to be a badge the size of a thumbnail.
+      The number flares gold once, then goes quiet. */
+@keyframes flare {
+  0% {
+    color: var(--color-record);
+    text-shadow: 0 0 22px rgb(255 194 51 / 0.6);
+  }
+  100% {
+    color: inherit;
+    text-shadow: none;
+  }
+}
+
+.flare {
+  animation: flare 900ms ease-out;
+}
+
+@keyframes stamp-in {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.stamp-in {
+  animation: stamp-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+
+/* 4. Steppers have mass. Plus and minus should feel like moving something
+      heavy: press in hard, then overshoot a touch on the way back. */
+.heft {
+  transition: transform 220ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.heft:active {
+  transform: scale(0.9);
+  transition-duration: 60ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -132,11 +295,18 @@ body {
 /* =========================================================================
    Print. PLAN.md section 8: the report is saved as a PDF from the laptop.
 
-   Paper cannot be navigated, so everything that exists to be tapped goes:
-   the app bar, the tab bar, every button, every toggle. What is left is the
-   document. The charts already draw to a fixed viewBox, so they only need a
-   width, and the tables that sit behind "Show the numbers" are opened,
-   because a value must never be locked behind a gesture paper cannot make.
+   Paper is not a screen, and IRON is a room, not a document. So the whole
+   palette flips back to ink-on-paper here — a black page would drink a
+   cartridge and read worse than the thing it replaces. Every token is
+   redefined rather than patched, so any component built on the tokens
+   prints correctly without knowing print exists. The plates keep their
+   colours, darkened for white stock, because the colour is the data.
+
+   Then everything that exists to be tapped goes: the app bar, the tab bar,
+   every button, every toggle. What is left is the document. The charts
+   already draw to a fixed viewBox, so they only need a width, and the
+   tables behind "Show the numbers" are opened, because a value must never
+   be locked behind a gesture paper cannot make.
    ========================================================================= */
 
 @media print {
@@ -146,20 +316,51 @@ body {
   }
 
   :root {
+    color-scheme: light;
+
     /* Nothing is fixed on paper, so no screen reserves room for chrome. */
     --app-bar-h: 0px;
     --tab-bar-h: 0px;
+
+    --color-paper: #ffffff;
+    --color-surface: #ffffff;
+    --color-sunken: #eceae5;
+    --color-ink: #14120f;
+    --color-ink-muted: #55503f;
+    --color-ink-faint: #7a7264;
+    --color-line: #d5d1c8;
+    --color-line-strong: #a8a293;
+
+    --color-accent: #14120f;
+    --color-accent-press: #14120f;
+    --color-accent-soft: #f0eee8;
+
+    --color-positive: #1a7a4c;
+    --color-negative: #b4231c;
+    --color-warn: #7d5a1e;
+    --color-record: #8a5c07;
+
+    --color-plate-25: #c02026;
+    --color-plate-20: #1b4fb8;
+    --color-plate-15: #b07d05;
+    --color-plate-10: #10794a;
+    --color-plate-5: #ffffff;
+    --color-plate-2: #c02026;
+    --color-plate-1: #8b8275;
+    --color-load-body: #6f675a;
+    --color-load-added: #b07d05;
   }
 
   html,
   body {
     background: #fff;
+    color: #14120f;
   }
 
   body {
     /* A4 is wider than a phone. Step the body text down to a reading size. */
     font-size: 10pt;
-    /* Keep the accent solid even with "background graphics" switched off. */
+    /* Keep the plates solid even with "background graphics" switched off. */
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }

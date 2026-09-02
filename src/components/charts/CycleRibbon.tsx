@@ -40,7 +40,9 @@ function Mark({ x, y, cell }: { x: number; y: number; cell: RibbonCycle["cells"]
 
       {cell.state === "empty" && <rect {...box} fill={INK.sunken} />}
 
-      {cell.state === "done" && <rect {...box} fill={INK.added} />}
+      {/* A day trained is a day I showed up, so it is chalk. Gold is reserved
+          for the record ring below: colour has to keep meaning one thing. */}
+      {cell.state === "done" && <rect {...box} fill={INK.accent} />}
 
       {cell.state === "skipped" && (
         <>
@@ -66,8 +68,8 @@ function Mark({ x, y, cell }: { x: number; y: number; cell: RibbonCycle["cells"]
           height={CELL + 5}
           rx={5}
           fill="none"
-          stroke={INK.accent}
-          strokeWidth={1.5}
+          stroke={INK.record}
+          strokeWidth={2}
           vectorEffect="non-scaling-stroke"
         />
       )}
@@ -87,10 +89,10 @@ export function CycleRibbon({ cycles }: { cycles: RibbonCycle[] }) {
   };
 
   const legend = [
-    { label: "Trained", color: INK.added, mark: "fill" as const },
+    { label: "Trained", color: INK.accent, mark: "fill" as const },
     { label: "Rest", color: INK.faint, mark: "hollow" as const },
     { label: "Skipped", color: INK.faint, mark: "strike" as const },
-    { label: "Record set", color: INK.accent, mark: "ring" as const },
+    { label: "Record set", color: INK.record, mark: "ring" as const },
   ];
 
   const body = () => {

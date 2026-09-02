@@ -32,7 +32,7 @@ Every number in this app is computed on **total load**, never on added weight al
 | Data location | Supabase Postgres, one owner account, Row Level Security. Superseded IndexedDB: see SUPABASE.md. |
 | Internet | Required. Every read and write is a network call. The PWA shell still opens offline; the data does not. |
 | Framework | Next.js (App Router) + TypeScript |
-| Theme | **Light mode only.** No dark mode. |
+| Theme | **Dark only — IRON.** No light mode. Colour in this app means weight: load bars are drawn in competition plate colours, so every control is chalk instead. The printed report flips to ink on paper; that is print, not a second theme. |
 | UI direction | Built with the `/taste-skill` skill. Must not look templated. |
 | Charts | Custom SVG. Creative, not stock bar charts. See §7. |
 | Units | Kilograms. |
@@ -225,7 +225,7 @@ exercise. Detected on save. Shown immediately, in the gym.
 ## 7. Charts — the creative part
 
 No stock bar charts. All hand-built SVG. Load the `dataviz` skill before building
-these. One coherent visual system, light mode, built to print cleanly.
+these. One coherent visual system, dark, built to print cleanly.
 
 ### 7.1 The Cycle Ribbon
 
@@ -318,7 +318,8 @@ Goal: an empty Next.js app that installs on my phone.
 
 - [x] Create Next.js app (App Router, TypeScript) in `Desktop\Arian`
 - [x] Add Tailwind CSS
-- [x] Run `/taste-skill` to set the visual direction. Light mode only.
+- [x] Run `/taste-skill` to set the visual direction.
+- [x] Redesign to IRON: dark only, plate-coloured load bars, Martian Mono numbers.
 - [x] Build the design tokens: colours, type scale, spacing, radii
 - [x] Build base components: button, input, stepper, card, sheet, tab bar
 - [x] Add PWA manifest and icons
