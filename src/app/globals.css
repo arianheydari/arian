@@ -185,10 +185,32 @@ body {
   color: var(--color-ink-muted);
 }
 
-:focus-visible {
+/* The chalk ring, on anything focused by keyboard. Two things about it.
+
+   It lives in @layer base, not unlayered, so a component that opts out with
+   outline-none actually wins. Unlayered it beat every Tailwind utility, which
+   meant the <input> inside a bordered field drew a ring of its own — and
+   since that input sits inside the field's px-3, the ring landed ten pixels
+   short of the left and right edges while nearly touching top and bottom. A
+   floating rectangle inside the box, which is what .field below fixes.
+
+   And it sets no radius. It used to force 4px, which squared the corners of
+   every rounded control the moment it took focus: a 12px button popped to 4px
+   under the ring. An outline follows the element's own border-radius on its
+   own, so the ring now fits whatever it is drawn around. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* A field is a box you type in: a border, some padding, and a bare input
+   inside carrying no box of its own. The box is the thing you see, so the box
+   is what shows focus. The input inside stays outline-none. */
+.field:has(:focus-visible) {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 /* Steppers are held down. Never let them select or long-press-menu. */

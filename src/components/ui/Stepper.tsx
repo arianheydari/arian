@@ -79,7 +79,7 @@ export function Stepper({
 
         <div
           className={cn(
-            "flex min-h-[var(--tap-lg)] flex-1 items-center justify-center gap-1",
+            "field flex min-h-[var(--tap-lg)] flex-1 items-center justify-center gap-1",
             "rounded-md border border-line-strong bg-surface px-2",
             "focus-within:border-accent",
           )}

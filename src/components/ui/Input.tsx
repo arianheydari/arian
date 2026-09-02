@@ -38,7 +38,7 @@ export function Input({
 
       <div
         className={cn(
-          "flex items-center gap-2 rounded-sm border bg-surface px-3",
+          "field flex items-center gap-2 rounded-sm border bg-surface px-3",
           "min-h-[var(--tap)] focus-within:border-accent",
           error ? "border-negative" : "border-line-strong",
         )}

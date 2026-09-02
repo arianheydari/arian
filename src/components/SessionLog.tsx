@@ -475,7 +475,7 @@ export function SessionLog({
             setNote(e.target.value);
             updateSession(session.id, { note: e.target.value });
           }}
-          className="w-full resize-none rounded-sm border border-line-strong bg-surface px-3 py-2 text-body text-ink outline-none placeholder:text-ink-faint focus:border-accent"
+          className="w-full resize-none rounded-sm border border-line-strong bg-surface px-3 py-2 text-body text-ink placeholder:text-ink-faint focus:border-accent"
         />
       </Card>
 
