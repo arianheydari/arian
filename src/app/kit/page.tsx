@@ -6,10 +6,11 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { LoadBar } from "@/components/ui/LoadBar";
+import { PlateLegend } from "@/components/ui/PlateLegend";
 import { Screen } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
 import { Stepper } from "@/components/ui/Stepper";
-import { PLATES, formatLoadout, plateColor } from "@/lib/load";
+import { formatLoadout } from "@/lib/load";
 
 /** One shared scale, the way a real list of sets is drawn. */
 const BAR_ROWS = [
@@ -20,9 +21,18 @@ const BAR_ROWS = [
 ];
 
 /**
- * Sprint 0 verification surface. Renders every base component so the tokens,
- * tap targets and contrast can be checked on a real phone. Not linked from
- * the tab bar. This page goes away once the real screens exist.
+ * Every base component and every colour, on one screen, so the tokens, tap
+ * targets and contrast can be checked on the real phone they are used on.
+ *
+ * It started as a Sprint 0 scratch page that was meant to be deleted, and it
+ * ships instead: it is reached from Settings, not from the tab bar, because
+ * it is a reference and not a destination. The demo data here is deliberately
+ * heavier and more varied than a first week of real logging, since a swatch
+ * card that only shows what you already have shows nothing.
+ *
+ * The rule that keeps it honest: nothing on this page may be built here. Every
+ * mark is the shipped component, so the page cannot drift into a prettier
+ * fiction than the app.
  */
 export default function KitPage() {
   const [addedKg, setAddedKg] = useState(20);
@@ -93,21 +103,9 @@ export default function KitPage() {
           reads wrong, so it is checked here before anything else. */}
       <Card title="Load bars">
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap gap-1.5">
-            {PLATES.map((p) => (
-              <span
-                key={p}
-                className="flex items-center gap-1.5 rounded-sm border border-line bg-sunken px-2 py-1"
-              >
-                <i
-                  aria-hidden
-                  className="h-3 w-3 rounded-[2px]"
-                  style={{ background: plateColor(p) }}
-                />
-                <span className="num text-micro text-ink-muted">{p} kg</span>
-              </span>
-            ))}
-          </div>
+          {/* The same key the app ships in Settings, not a second copy of it.
+              If the two ever disagree, one of them is lying. */}
+          <PlateLegend />
 
           <ul className="flex flex-col gap-3">
             {BAR_ROWS.map((r, i) => (

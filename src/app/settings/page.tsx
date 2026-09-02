@@ -8,9 +8,11 @@ import {
   Table,
   UploadSimple,
 } from "@phosphor-icons/react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { PlateLegend } from "@/components/ui/PlateLegend";
 import { Screen } from "@/components/ui/Screen";
 import {
   backupStatus,
@@ -209,6 +211,19 @@ export default function SettingsPage() {
           Weights are in kilograms. The log is stored in the cloud, under your
           account. Signing in on another device shows the same sessions.
         </p>
+      </Card>
+
+      {/* The one place the colour code is written down. It belongs in the
+          drawer you open when you want to know something, not repeated on
+          every row that draws a bar. */}
+      <Card title="Reading a load bar">
+        <PlateLegend />
+        <Link
+          href="/kit"
+          className="mt-4 inline-flex min-h-[var(--tap)] items-center text-body font-medium text-accent underline underline-offset-4"
+        >
+          Every colour and control
+        </Link>
       </Card>
 
       {/* Last on the screen, and behind a second tap. Signing out with no

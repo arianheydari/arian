@@ -213,6 +213,20 @@ body {
   outline-offset: 2px;
 }
 
+/* Band assistance: weight taken back off rather than added on. It is drawn as
+   a bite out of the mass instead of a colour, because a band is not a third
+   thing — it is the plate with its sign reversed, and colour here is reserved
+   for iron you actually hang. The hatch is also the only mark in the load bar
+   that survives a black and white print. Shared by the bar and its key, so
+   the two can never drift apart. */
+.hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 3px,
+    var(--color-load-body) 3px 5px
+  );
+}
+
 /* Steppers are held down. Never let them select or long-press-menu. */
 .no-select {
   -webkit-user-select: none;

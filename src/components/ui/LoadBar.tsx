@@ -97,13 +97,11 @@ export function LoadBar({
           and it is the one mark here that also survives a mono print. */}
       {added < 0 && (
         <div
-          className="h-full rounded-r-[3px]"
+          className="hatch h-full rounded-r-[3px]"
           style={{
             width: pct(-added),
             minWidth: MIN_SEG_PX,
             animationDelay: "140ms",
-            backgroundImage:
-              "repeating-linear-gradient(-45deg, transparent 0 3px, var(--color-load-body) 3px 5px)",
           }}
         />
       )}
