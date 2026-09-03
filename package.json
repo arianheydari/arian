@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --import tsx --test",
     "icons": "node scripts/make-icons.mjs",
     "verify:offline": "node scripts/verify-offline.mjs",
     "dev:phone": "next dev -H 0.0.0.0",
@@ -36,6 +37,7 @@
     "puppeteer-core": "^25.9.0",
     "sharp": "^0.35.4",
     "tailwindcss": "^4",
+    "tsx": "^4.23.13",
     "typescript": "^5"
   }
 }

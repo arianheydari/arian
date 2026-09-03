@@ -76,7 +76,7 @@ function readWorkingSets(only?: string[]) {
 type WorkingSetRow = Awaited<ReturnType<typeof readWorkingSets>>[number];
 
 /** The scoring itself. No database, so it is the same pass for every caller. */
-function scoreRows(rows: WorkingSetRow[], exercises: Exercise[]) {
+export function scoreRows(rows: WorkingSetRow[], exercises: Exercise[]) {
   const byExercise = new Map<string, ScoredSet[]>();
   const known = new Map(exercises.map((e) => [e.id, e]));
 
