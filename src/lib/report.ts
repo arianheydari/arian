@@ -3,7 +3,7 @@
 import { consistency, cyclesCompleted, workSlots } from "./cycle";
 import { setScore, totalLoad } from "./load";
 import { getExercises, getProgram, getSessionsForProgram } from "./queries";
-import { scoredSetsForExercise, type ScoredSet } from "./records";
+import { scoredSetsByExercise, type ScoredSet } from "./records";
 import { setFromRow } from "./rows";
 import { allRows, supabase } from "./supabase";
 import type { Exercise, Program, Session, SetEntry } from "./types";
@@ -228,11 +228,18 @@ export async function buildReport(programId: string): Promise<Report | null> {
   // Every set, then filtered to this program. Same as it was locally: a
   // program's sessions can outnumber what fits in one `in` filter's URL, and
   // the whole table has to be paged either way.
-  const sets = (
-    await allRows("Reading the sets", (from, to) =>
+  //
+  // Scoring is global — a set from an earlier program still holds the bar —
+  // so it reads the table again with the sessions attached. The two reads
+  // need nothing from each other, so they go out together.
+  const [setRows, scoredByExercise] = await Promise.all([
+    allRows("Reading the sets", (from, to) =>
       supabase.from("sets").select("*").order("id").range(from, to),
-    )
-  )
+    ),
+    scoredSetsByExercise(exerciseList),
+  ]);
+
+  const sets = setRows
     .map(setFromRow)
     .filter((s) => sessionIds.has(s.sessionId))
     .sort((a, b) => a.order - b.order);
@@ -280,7 +287,7 @@ export async function buildReport(programId: string): Promise<Report | null> {
     if (!exercise) continue;
 
     // Global scoring, filtered to this program. Same engine as the gym screen.
-    const scored = await scoredSetsForExercise(exerciseId, exercise);
+    const scored = scoredByExercise.get(exerciseId) ?? [];
     const mine = scored.filter((row) => sessionIds.has(row.session.id));
     prs.push(...mine.filter((row) => row.isPr));
 

@@ -41,7 +41,7 @@ type View = "sessions" | "records";
    ========================================================================= */
 
 function Records() {
-  const rows = useQuery(() => allRecords(), []);
+  const rows = useQuery(() => allRecords(), [], ["sets", "sessions", "exercises"]);
   const [openId, setOpenId] = useState<string | null>(null);
 
   if (!rows) return null;
@@ -142,7 +142,7 @@ function Records() {
 }
 
 function Sessions({ onOpen }: { onOpen: (id: string) => void }) {
-  const rows = useQuery(() => getHistory(), []);
+  const rows = useQuery(() => getHistory(), [], ["sessions", "sets", "exercises", "programs"]);
   if (!rows) return null;
 
   if (rows.length === 0) {
@@ -232,18 +232,21 @@ export default function HistoryPage() {
   const session = useQuery(
     () => (openId ? getSession(openId) : Promise.resolve(null)),
     [openId],
+    ["sessions"],
   );
   const program = useQuery(
     () => (session ? getProgram(session.programId) : Promise.resolve(null)),
     [session?.programId],
+    ["programs"],
   );
 
-  const active = useQuery(() => getActiveProgram(), []);
+  const active = useQuery(() => getActiveProgram(), [], ["programs"]);
   const sessions = useQuery(
     () => (active ? getSessionsForProgram(active.id) : Promise.resolve([])),
     [active?.id],
+    ["sessions"],
   );
-  const lastKg = useQuery(() => lastBodyweight(), []);
+  const lastKg = useQuery(() => lastBodyweight(), [], ["sessions"]);
 
   // One session opened swaps the whole screen, exactly like Today does.
   if (openId) {

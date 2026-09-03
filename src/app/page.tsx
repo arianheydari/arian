@@ -35,24 +35,43 @@ import {
 const DEFAULT_KG = 75;
 
 export default function TodayPage() {
-  const program = useQuery(() => getActiveProgram(), []);
+  const program = useQuery(() => getActiveProgram(), [], ["programs"]);
   const sessions = useQuery(
     () => (program ? getSessionsForProgram(program.id) : Promise.resolve([])),
     [program?.id],
+    ["sessions"],
   );
   // Today's session is the one being logged. Finding it is how the screen
   // switches from "start" to "log", and how it resumes after the app closes.
   const open = useQuery(
     () => (program ? sessionOnDate(program.id, new Date()) : Promise.resolve(null)),
     [program?.id],
+    ["sessions"],
   );
-  const lastKg = useQuery(() => lastBodyweight(), []);
-  const backup = useQuery(() => backupStatus(), []);
+
+  /* An open session replaces this whole screen with the log below, and the
+     three reads under here feed only what it replaces. They stay declared —
+     hooks cannot be skipped — but they stop asking the database, because a
+     set logged in the gym should not also re-count every session in the
+     account to decide whether to nag about a backup. */
+  const logging = Boolean(open && !open.finishedAt);
+
+  const lastKg = useQuery(
+    () => (logging ? Promise.resolve(null) : lastBodyweight()),
+    [logging],
+    ["sessions"],
+  );
+  const backup = useQuery(
+    () => (logging ? Promise.resolve(null) : backupStatus()),
+    [logging],
+    ["settings", "sessions"],
+  );
   // Only for the finished card's set count. Not worth blocking the screen on,
   // so the count is rendered once it arrives rather than gated on it.
   const openSets = useQuery(
-    () => (open ? getSetsForSession(open.id) : Promise.resolve([])),
-    [open?.id],
+    () => (open && !logging ? getSetsForSession(open.id) : Promise.resolve([])),
+    [open?.id, logging],
+    ["sets"],
   );
 
   const [sheet, setSheet] = useState(false);
@@ -92,7 +111,11 @@ export default function TodayPage() {
       : null;
 
   /** One tap. Next slot, today, last known bodyweight. Everything is editable
-      on the log screen afterwards, so nothing here needs asking first. */
+      on the log screen afterwards, so nothing here needs asking first.
+
+      The weight is read here rather than held live, because the only moment
+      it is needed is this one, and holding it would put a read of every
+      session behind every set logged on the screen this one opens. */
   const startNow = async () => {
     if (!next) return;
     await addSession(
@@ -101,7 +124,7 @@ export default function TodayPage() {
         cycleNumber: next.cycleNumber,
         slotOrder: next.slotOrder,
         date: startOfDay(new Date()),
-        bodyweightKg: lastKg ?? DEFAULT_KG,
+        bodyweightKg: (await lastBodyweight()) ?? DEFAULT_KG,
         note: "",
         status: "done",
       },

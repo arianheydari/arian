@@ -135,7 +135,7 @@ export async function downloadBackup() {
       .eq("user_id", await currentUserId()),
     "Stamping the backup date",
   );
-  invalidate();
+  invalidate("settings");
   return counts(data);
 }
 

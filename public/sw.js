@@ -7,7 +7,7 @@
  * banner in the app is what says so.
  *
  * Two rules are enough:
- *   1. Navigations: try the network, fall back to the cached shell.
+ *   1. Navigations: serve the stored page, refresh it in the background.
  *   2. Build assets and icons: serve from cache, refresh in the background.
  *
  * Nothing is precached at install time because Next.js chunk names are hashed.
@@ -48,19 +48,38 @@ async function cacheFirst(request) {
   return res;
 }
 
-async function networkFirstShell(request) {
+/*
+ * This page, from the phone, now. Then the network, quietly, for next time.
+ *
+ * It used to ask the network first and fall back to the cache, so every open
+ * of a page already stored here waited a round trip to be told nothing had
+ * changed — on gym signal that is the difference between opening and
+ * loading. Serving the stored copy shows nothing stale: these pages hold no
+ * training data, every number on them is read after they boot, and the fresh
+ * copy is written behind them and is what opens next time.
+ *
+ * Only an exact match will do. Falling back to the shell for a page that has
+ * never been visited would answer /history with the page last stored, which
+ * is not slow, it is wrong. The shell stays what it always was: the last
+ * resort when there is no signal and no stored copy of the route.
+ */
+async function pageFirst(event) {
   const cache = await caches.open(CACHE);
-  try {
-    const res = await fetch(request);
-    if (res.ok) {
-      // Store under both keys: the exact route, and the shell as a last resort.
-      cache.put(request, res.clone());
-      cache.put(SHELL, res.clone());
-    }
-    return res;
-  } catch {
-    return (await cache.match(request)) ?? (await cache.match(SHELL)) ?? Response.error();
-  }
+
+  const fresh = fetch(event.request)
+    .then((res) => {
+      if (res.ok) cache.put(event.request, res.clone());
+      return res;
+    })
+    .catch(() => null);
+
+  // Held open past the response, or the browser is free to stop the worker
+  // before the refresh lands and the app never updates.
+  event.waitUntil(fresh);
+
+  const stored = await cache.match(event.request);
+  if (stored) return stored;
+  return (await fresh) ?? (await cache.match(SHELL)) ?? Response.error();
 }
 
 self.addEventListener("fetch", (event) => {
@@ -71,7 +90,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(networkFirstShell(request));
+    event.respondWith(pageFirst(event));
     return;
   }
 

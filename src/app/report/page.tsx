@@ -299,7 +299,7 @@ function Narrative({ report }: { report: Report }) {
 }
 
 export default function ReportPage() {
-  const programs = useQuery(() => getPrograms(), []);
+  const programs = useQuery(() => getPrograms(), [], ["programs"]);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
 
@@ -313,6 +313,7 @@ export default function ReportPage() {
   const report = useQuery(
     () => (chosen ? buildReport(chosen.id) : Promise.resolve(null)),
     [chosen?.id],
+    ["programs", "sessions", "sets", "exercises"],
   );
 
   if (!programs) return <LoadingScreen title="Report" />;

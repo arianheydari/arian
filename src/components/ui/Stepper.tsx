@@ -1,8 +1,26 @@
 "use client";
 
 import { Minus, Plus } from "@phosphor-icons/react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { reportFailure } from "@/lib/status";
+
+/* =========================================================================
+   Every number on the log screen is stored the moment it changes, so `value`
+   is not local state — it is the row, read back over the network. That made
+   plus and minus wait for a round trip before the digits moved, and it made
+   two fast taps read the same stale number, so the second one threw the
+   first one away.
+
+   So the field shows what was asked for until the row agrees with it. Taps
+   land at once and they stack — five quick presses on plus move five steps,
+   which is how a working set is actually dialled in, and which neither the
+   stored value nor React state can answer on its own, because five presses
+   in one burst are one render. If the write never gets there the number
+   snaps back to what is really stored and the banner says why, because a
+   weight that looks saved and is not is the one thing this screen is not
+   allowed to do.
+   ========================================================================= */
 
 function round(n: number) {
   return Math.round(n * 100) / 100;
@@ -11,7 +29,8 @@ function round(n: number) {
 type Props = {
   label: string;
   value: number;
-  onChange: (next: number) => void;
+  /** May return the write, in which case a failure snaps the field back. */
+  onChange: (next: number) => void | Promise<unknown>;
   step?: number;
   /** Defaults allow negatives, which is how band assistance is recorded. */
   min?: number;
@@ -34,21 +53,53 @@ export function Stepper({
   const id = useId();
   const [draft, setDraft] = useState(String(value));
   const [seen, setSeen] = useState(value);
+  /** The last number asked for, held until the stored row reports it back. */
+  const [asked, setAsked] = useState<number | null>(null);
+  /**
+   * The same number, readable the instant it is set. React batches a burst of
+   * taps into one render, so a handler that reads state sees the value from
+   * before the burst and every tap in it computes the same answer.
+   */
+  const pending = useRef<number | null>(null);
+  useEffect(() => {
+    pending.current = asked;
+  }, [asked]);
 
-  // Keep the typed draft in step when the value changes from outside.
-  // Adjusted during render, not in an effect, so there is no extra pass.
+  // The row caught up. Hand the field back to the database.
+  if (asked !== null && value === asked) setAsked(null);
+
+  // Keep the typed draft in step when the value changes from outside — a
+  // different set, a restored backup. Adjusted during render, not in an
+  // effect, so there is no extra pass. A number still in flight outranks
+  // it: that one is newer than anything the server can be answering yet.
   if (value !== seen) {
     setSeen(value);
-    setDraft(String(value));
+    if (asked === null) setDraft(String(value));
   }
 
+  const shown = asked ?? value;
+
   const clamp = (n: number) => round(Math.min(max, Math.max(min, n)));
-  const bump = (delta: number) => onChange(clamp(value + delta));
+
+  const send = (next: number) => {
+    pending.current = next;
+    setAsked(next);
+    setDraft(String(next));
+    Promise.resolve(onChange(next)).catch((err: unknown) => {
+      pending.current = null;
+      setAsked(null);
+      reportFailure(err);
+    });
+  };
+
+  // Stacked on the last number asked for, not on what is stored and not on
+  // what is rendered, so a second tap in the same burst still counts.
+  const bump = (delta: number) => send(clamp((pending.current ?? value) + delta));
 
   const commit = () => {
     const parsed = Number.parseFloat(draft.replace(",", "."));
-    if (Number.isNaN(parsed)) setDraft(String(value));
-    else onChange(clamp(parsed));
+    if (Number.isNaN(parsed) || clamp(parsed) === shown) setDraft(String(shown));
+    else send(clamp(parsed));
   };
 
   // heft is the press: it sinks hard and comes back with a touch of overshoot,
@@ -71,7 +122,7 @@ export function Stepper({
           type="button"
           aria-label={`Decrease ${label}`}
           className={btn}
-          disabled={value <= min}
+          disabled={shown <= min}
           onClick={() => bump(-step)}
         >
           <Minus size={22} weight="bold" />
@@ -105,7 +156,7 @@ export function Stepper({
           type="button"
           aria-label={`Increase ${label}`}
           className={btn}
-          disabled={value >= max}
+          disabled={shown >= max}
           onClick={() => bump(step)}
         >
           <Plus size={22} weight="bold" />

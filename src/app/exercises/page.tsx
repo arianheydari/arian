@@ -45,10 +45,11 @@ function meta(e: Exercise) {
 
 export default function Page() {
   // The active list is the picker path: archived exercises must not appear.
-  const active = useQuery(() => getExercises(), []);
+  const active = useQuery(() => getExercises(), [], ["exercises"]);
   const archived = useQuery(
     () => getExercises({ includeArchived: true }).then((all) => all.filter((e) => e.archived)),
     [],
+    ["exercises"],
   );
 
   const [open, setOpen] = useState(false);

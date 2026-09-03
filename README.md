@@ -133,6 +133,7 @@ npm run verify:report
 npm run verify:print
 npm run verify:polish
 npm run verify:offline
+npm run verify:reads   # how many database calls each screen and each tap costs
 npm run icons          # regenerate PWA icons from src/app/icon.svg
 ```
 
@@ -140,6 +141,12 @@ These need `npm run dev` already running, and Chrome installed at the path
 hardcoded at the top of each script
 (`C:/Program Files/Google/Chrome/Application/chrome.exe`). Edit that constant if
 your Chrome lives elsewhere.
+
+`verify:reads` is the odd one out: it answers every database call itself from a
+fixture, so it touches no account and needs only `.env.local` to exist. It
+counts the calls each screen makes and holds them to a budget, because with the
+log in Supabase the thing that decides whether the app feels quick is how many
+round trips one tap costs.
 
 ## Reports
 

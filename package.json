@@ -16,7 +16,8 @@
     "verify:backup": "node scripts/verify-backup.mjs",
     "verify:report": "node scripts/verify-report.mjs",
     "verify:print": "node scripts/verify-print.mjs",
-    "verify:polish": "node scripts/verify-polish.mjs"
+    "verify:polish": "node scripts/verify-polish.mjs",
+    "verify:reads": "node scripts/verify-reads.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

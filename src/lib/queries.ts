@@ -34,8 +34,9 @@ import { invalidate } from "./useQuery";
 
    - Every read carries an explicit `.order(...)`. Postgres guarantees no
      row order without one, and a missing one is a bug that looks random.
-   - Every mutation ends in `invalidate()`. Nothing re-renders on its own
-     any more.
+   - Every mutation ends in `invalidate(...tables)`, naming what it wrote.
+     Nothing re-renders on its own any more, and a screen that reads none of
+     those tables must not pay for a round trip to find that out.
    - Every read that can return a whole table goes through `allRows`.
      PostgREST stops at 1000 rows by default and says nothing about the ones
      it dropped.
@@ -79,7 +80,7 @@ export async function addExercise(draft: ExerciseDraft) {
       .single(),
     "Adding the exercise",
   );
-  invalidate();
+  invalidate("exercises");
   return row.id;
 }
 
@@ -96,7 +97,7 @@ export async function updateExercise(id: string, patch: Partial<ExerciseDraft>) 
       .eq("id", id),
     "Saving the exercise",
   );
-  invalidate();
+  invalidate("exercises");
 }
 
 /** Soft delete. Past sets keep pointing at it, so old reports stay correct. */
@@ -105,7 +106,7 @@ export async function setArchived(id: string, archived: boolean) {
     await supabase.from("exercises").update({ archived }).eq("id", id),
     archived ? "Archiving the exercise" : "Restoring the exercise",
   );
-  invalidate();
+  invalidate("exercises");
 }
 
 /* --------------------------------------------------------------------- sets */
@@ -117,7 +118,7 @@ export async function addSet(draft: SetDraft) {
     await supabase.from("sets").insert(setToRow(draft)).select("id").single(),
     "Adding the set",
   );
-  invalidate();
+  invalidate("sets");
   return row.id;
 }
 
@@ -187,7 +188,7 @@ export async function createProgram(draft: {
       .single(),
     "Creating the program",
   );
-  invalidate();
+  invalidate("programs");
   return row.id;
 }
 
@@ -216,7 +217,7 @@ export async function updateProgram(
       .eq("id", id),
     "Saving the program",
   );
-  invalidate();
+  invalidate("programs");
 }
 
 export async function finishProgram(id: string, endDate: Date) {
@@ -227,7 +228,7 @@ export async function finishProgram(id: string, endDate: Date) {
       .eq("id", id),
     "Finishing the program",
   );
-  invalidate();
+  invalidate("programs");
 }
 
 export async function reopenProgram(id: string) {
@@ -238,7 +239,7 @@ export async function reopenProgram(id: string) {
       .eq("id", id),
     "Reopening the program",
   );
-  invalidate();
+  invalidate("programs");
 }
 
 /* ----------------------------------------------------------------- sessions */
@@ -373,14 +374,14 @@ export async function addSession(draft: SessionDraft, slots: Slot[]) {
       .single(),
     "Starting the session",
   );
-  invalidate();
+  invalidate("sessions");
   return row.id;
 }
 
 /** Sets go with the session: `on delete cascade` in the schema takes them. */
 export async function deleteSession(id: string) {
   check(await supabase.from("sessions").delete().eq("id", id), "Deleting the session");
-  invalidate();
+  invalidate("sessions", "sets");
 }
 
 /* ------------------------------------------------------- logging (sprint 3) */
@@ -427,7 +428,7 @@ export async function updateSession(
     await supabase.from("sessions").update(sessionPatch(patch)).eq("id", id),
     "Saving the session",
   );
-  invalidate();
+  invalidate("sessions");
 }
 
 /** Deleting a set leaves a gap in the orders, so counting rows is not enough. */
@@ -460,12 +461,12 @@ export async function updateSet(
     await supabase.from("sets").update(setPatch(patch)).eq("id", id),
     "Saving the set",
   );
-  invalidate();
+  invalidate("sets");
 }
 
 export async function deleteSet(id: string) {
   check(await supabase.from("sets").delete().eq("id", id), "Deleting the set");
-  invalidate();
+  invalidate("sets");
 }
 
 /**
@@ -556,6 +557,6 @@ export async function copySetsInto(targetSessionId: string, fromSessionId: strin
       ),
     "Copying the sets",
   );
-  invalidate();
+  invalidate("sets");
   return source.length;
 }

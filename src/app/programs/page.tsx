@@ -41,11 +41,12 @@ function slotSummary(s: Slot) {
 }
 
 export default function Page() {
-  const programs = useQuery(() => getPrograms(), []);
+  const programs = useQuery(() => getPrograms(), [], ["programs"]);
   const active = programs?.find((p) => p.status === "active") ?? null;
   const sessions = useQuery(
     () => (active ? getSessionsForProgram(active.id) : Promise.resolve([])),
     [active?.id],
+    ["sessions"],
   );
 
   const [newOpen, setNewOpen] = useState(false);

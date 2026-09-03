@@ -55,7 +55,7 @@ function CountList({ counts }: { counts: Counts }) {
 
 export default function SettingsPage() {
   const counts = useQuery(() => dataCounts(), []);
-  const status = useQuery(() => backupStatus(), []);
+  const status = useQuery(() => backupStatus(), [], ["settings", "sessions"]);
 
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<File | null>(null);

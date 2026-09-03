@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@/lib/useQuery";
+import { FIXED, useQuery } from "@/lib/useQuery";
 import {
   ArrowCounterClockwise,
   ArrowLeft,
@@ -12,7 +12,7 @@ import {
   Trash,
   Trophy,
 } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -96,21 +96,70 @@ function RestTimer({ startedAt, onReset }: { startedAt: number; onReset: () => v
 }
 
 /**
- * Typing writes through to the database. The value is held locally as well,
- * so a slow round trip can never swallow a keystroke.
+ * How long the typing has to stop before the note is written. Short enough
+ * that leaving the screen normally never races it, long enough that a
+ * sentence is one write rather than forty.
  */
-function SetNote({ setId, initial }: { setId: string; initial: string }) {
+const TYPING_SETTLES_MS = 400;
+
+/**
+ * Typing writes through to the database, the same as every number on this
+ * screen. The value is held locally as well, so a slow round trip can never
+ * swallow a keystroke.
+ *
+ * A keystroke is not a decision the way a tap on plus is, though, and a note
+ * used to cost one write and one refetch per letter — enough, on gym signal,
+ * to make the field stutter. So the write follows the typing rather than
+ * riding it: once when it stops, at once on blur, and once more on the way
+ * out, so nothing half typed is left behind.
+ */
+function useTypedThrough(initial: string, write: (value: string) => void) {
   const [value, setValue] = useState(initial);
+
+  // Kept current after every render rather than during one, so a flush from
+  // a timer or a blur always writes through the newest handler.
+  const latestWrite = useRef(write);
+  useEffect(() => {
+    latestWrite.current = write;
+  });
+
+  const pending = useRef<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flush = useRef(() => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    if (pending.current === null) return;
+    const next = pending.current;
+    pending.current = null;
+    latestWrite.current(next);
+  });
+
+  // Closing the sheet is the last chance to save.
+  useEffect(() => () => flush.current(), []);
+
+  const onChange = (next: string) => {
+    setValue(next);
+    pending.current = next;
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = setTimeout(() => flush.current(), TYPING_SETTLES_MS);
+  };
+
+  return { value, onChange, onBlur: () => flush.current() };
+}
+
+function SetNote({ setId, initial }: { setId: string; initial: string }) {
+  const note = useTypedThrough(initial, (value) => updateSet(setId, { note: value }));
   return (
     <Input
       label="Set note"
       id="set-note"
-      value={value}
+      value={note.value}
       placeholder="Optional"
-      onChange={(e) => {
-        setValue(e.target.value);
-        updateSet(setId, { note: e.target.value });
-      }}
+      onChange={(e) => note.onChange(e.target.value)}
+      onBlur={note.onBlur}
     />
   );
 }
@@ -140,22 +189,29 @@ export function SessionLog({
   onBack?: () => void;
   onDeleted?: () => void;
 }) {
-  const sets = useQuery(() => getSetsForSession(session.id), [session.id]);
+  const sets = useQuery(() => getSetsForSession(session.id), [session.id], ["sets"]);
   // Archived exercises stay in the lookup: an old set must still read right.
-  const all = useQuery(() => getExercises({ includeArchived: true }), []);
+  const all = useQuery(() => getExercises({ includeArchived: true }), [], ["exercises"]);
   const previous = useQuery(
     () => previousSessionForSlot(session.programId, session.slotOrder, session.id),
     [session.id, session.slotOrder],
+    FIXED,
   );
 
   // Which sets in this session are records. Live, so correcting a bodyweight
   // or a rep count re-reads the badges straight away.
-  const prIds = useQuery(() => prSetIdsForSession(session.id), [session.id]);
+  const prIds = useQuery(
+    () => prSetIdsForSession(session.id),
+    [session.id],
+    ["sets", "sessions", "exercises"],
+  );
 
   const [sheet, setSheet] = useState<"picker" | "set" | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [restStart, setRestStart] = useState<number | null>(null);
-  const [note, setNote] = useState(session.note);
+  const note = useTypedThrough(session.note, (value) =>
+    updateSession(session.id, { note: value }),
+  );
   const [confirmDelete, setConfirmDelete] = useState(false);
   /** The set that just became a record. Cleared when the next set is opened. */
   const [celebrate, setCelebrate] = useState<string | null>(null);
@@ -170,6 +226,7 @@ export function SessionLog({
         ? lastSetForExercise(editing.exerciseId, session.id)
         : Promise.resolve(null),
     [editing?.exerciseId, session.id],
+    FIXED,
   );
 
   if (!sets || !all) return <LoadingScreen title={title} />;
@@ -469,12 +526,10 @@ export function SessionLog({
         <textarea
           id="session-note"
           rows={3}
-          value={note}
+          value={note.value}
           placeholder="How it felt. Anything to remember."
-          onChange={(e) => {
-            setNote(e.target.value);
-            updateSession(session.id, { note: e.target.value });
-          }}
+          onChange={(e) => note.onChange(e.target.value)}
+          onBlur={note.onBlur}
           className="w-full resize-none rounded-sm border border-line-strong bg-surface px-3 py-2 text-body text-ink placeholder:text-ink-faint focus:border-accent"
         />
       </Card>

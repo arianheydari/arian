@@ -2,8 +2,8 @@
 
 import { setScore } from "./load";
 import { getExercises } from "./queries";
-import { exerciseFromRow, sessionFromRow, setFromRow } from "./rows";
-import { allRows, maybe, supabase, unwrap } from "./supabase";
+import { sessionFromRow, setFromRow } from "./rows";
+import { allRows, supabase, unwrap } from "./supabase";
 import type { Exercise, Session, SetEntry } from "./types";
 
 /* =========================================================================
@@ -20,9 +20,14 @@ import type { Exercise, Session, SetEntry } from "./types";
    plus plate. Correcting a session's bodyweight therefore re-reads the records,
    which is the honest answer, not a bug.
 
-   The arithmetic below is untouched by the move to Supabase. Only the four
-   reads at the top changed: each one now brings its session along, so the
-   scoring loop never has to go back for a date or a bodyweight.
+   The arithmetic below is untouched by the move to Supabase, and untouched
+   again by the move to one read. What changed is how many reads it takes:
+   scoring was written per exercise and every caller had a loop around it, so
+   the PR badges on the log screen cost one round trip per exercise in the
+   session and the records list cost one per exercise ever trained. Scoring is
+   grouped now — one paged read answers the whole question — and the per
+   exercise function is a thin call into it, so nothing above had to change
+   its shape.
    ========================================================================= */
 
 export type ScoredSet = {
@@ -46,51 +51,71 @@ function oldestFirst(a: ScoredSet, b: ScoredSet) {
   );
 }
 
-async function getExercise(id: string) {
-  const row = maybe(
-    await supabase.from("exercises").select("*").eq("id", id).maybeSingle(),
-    "Reading the exercise",
-  );
-  return row ? exerciseFromRow(row) : null;
-}
-
-/** Every working set of one exercise, oldest first, flagged as it stood then. */
-export async function scoredSetsForExercise(exerciseId: string, known?: Exercise) {
-  const exercise = known ?? (await getExercise(exerciseId));
-  if (!exercise) return [];
-
-  // The session comes back embedded, so a set already knows the bodyweight it
-  // was lifted at. That used to be a second bulkGet.
-  const rows = await allRows("Reading the sets", (from, to) =>
-    supabase
+/**
+ * The working sets of the given exercises, in one paged read however many
+ * exercises are asked for.
+ *
+ * `only` narrows the read to a handful of exercise ids — the log screen wants
+ * the four lifts in front of it, not the forty in the account. Leave it out
+ * and the whole table is scored, which is what the records list needs.
+ *
+ * The session comes back embedded, so a set already knows the bodyweight it
+ * was lifted at. That used to be a second read.
+ */
+function readWorkingSets(only?: string[]) {
+  if (only?.length === 0) return Promise.resolve([]);
+  return allRows("Reading the sets", (from, to) => {
+    const q = supabase
       .from("sets")
       .select("*, sessions(*)")
-      .eq("exercise_id", exerciseId)
-      .eq("is_warmup", false)
-      .order("id")
-      .range(from, to),
-  );
-  if (rows.length === 0) return [];
+      .eq("is_warmup", false);
+    return (only ? q.in("exercise_id", only) : q).order("id").range(from, to);
+  });
+}
 
-  const scored: ScoredSet[] = [];
+type WorkingSetRow = Awaited<ReturnType<typeof readWorkingSets>>[number];
+
+/** The scoring itself. No database, so it is the same pass for every caller. */
+function scoreRows(rows: WorkingSetRow[], exercises: Exercise[]) {
+  const byExercise = new Map<string, ScoredSet[]>();
+  const known = new Map(exercises.map((e) => [e.id, e]));
+
   for (const row of rows) {
     if (!row.sessions) continue;
+    const exercise = known.get(row.exercise_id);
+    if (!exercise) continue;
     const session = sessionFromRow(row.sessions);
     const set = setFromRow(row);
     const score = setScore(set, exercise, session.bodyweightKg);
     if (score === null) continue;
-    scored.push({ set, session, exercise, score, isPr: false });
+    const list = byExercise.get(row.exercise_id);
+    const scored: ScoredSet = { set, session, exercise, score, isPr: false };
+    if (list) list.push(scored);
+    else byExercise.set(row.exercise_id, [scored]);
   }
 
-  scored.sort(oldestFirst);
-  let best = Number.NEGATIVE_INFINITY;
-  for (const row of scored) {
-    if (row.score > best) {
-      row.isPr = true;
-      best = row.score;
+  // A record only ever climbs, so one pass in date order finds every one.
+  for (const scored of byExercise.values()) {
+    scored.sort(oldestFirst);
+    let best = Number.NEGATIVE_INFINITY;
+    for (const row of scored) {
+      if (row.score > best) {
+        row.isPr = true;
+        best = row.score;
+      }
     }
   }
-  return scored;
+  return byExercise;
+}
+
+/**
+ * Every working set of the given exercises, scored and flagged, grouped by
+ * exercise. One paged read, however many exercises are asked for. The report
+ * and the records list both take the whole map; the log screen narrows it to
+ * the lifts in front of it.
+ */
+export async function scoredSetsByExercise(exercises: Exercise[], only?: string[]) {
+  return scoreRows(await readWorkingSets(only), exercises);
 }
 
 /** The PR sets in one session. This is what puts the badge on a row. */
@@ -107,8 +132,19 @@ export async function prSetIdsForSession(sessionId: string) {
   const exerciseIds = [...new Set(rows.map((r) => r.exercise_id))];
 
   const out = new Set<string>();
-  for (const exerciseId of exerciseIds) {
-    for (const row of await scoredSetsForExercise(exerciseId)) {
+  if (exerciseIds.length === 0) return out;
+
+  // Both reads answer at once: neither one needs the other's rows, and this
+  // runs on every edit to an open session, so it is the read that has to be
+  // cheap. Three round trips became two, and the two no longer grow with the
+  // number of lifts in the session.
+  const [exercises, working] = await Promise.all([
+    getExercises({ includeArchived: true }),
+    readWorkingSets(exerciseIds),
+  ]);
+
+  for (const scored of scoreRows(working, exercises).values()) {
+    for (const row of scored) {
       if (row.isPr && row.set.sessionId === sessionId) out.add(row.set.id);
     }
   }
@@ -130,11 +166,12 @@ export type RecordRow = {
  */
 export async function allRecords(): Promise<RecordRow[]> {
   const exercises = await getExercises({ includeArchived: true });
+  const byExercise = await scoredSetsByExercise(exercises);
 
   const rows: RecordRow[] = [];
   for (const exercise of exercises) {
-    const scored = await scoredSetsForExercise(exercise.id, exercise);
-    if (scored.length === 0) continue;
+    const scored = byExercise.get(exercise.id);
+    if (!scored || scored.length === 0) continue;
     const prs = scored.filter((s) => s.isPr).reverse();
     rows.push({ exercise, best: prs[0], prs, workingSets: scored.length });
   }
