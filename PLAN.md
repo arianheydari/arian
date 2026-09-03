@@ -319,7 +319,7 @@ Goal: an empty Next.js app that installs on my phone.
 - [x] Create Next.js app (App Router, TypeScript) in `Desktop\Arian`
 - [x] Add Tailwind CSS
 - [x] Run `/taste-skill` to set the visual direction.
-- [x] Redesign to IRON: dark only, plate-coloured load bars, Martian Mono numbers.
+- [x] Redesign to IRON: dark only, plate-coloured load bars, Clash Display numbers.
 - [x] Build the design tokens: colours, type scale, spacing, radii
 - [x] Build base components: button, input, stepper, card, sheet, tab bar
 - [x] Add PWA manifest and icons
@@ -679,7 +679,7 @@ Listed so we do not drift into them.
 - No multi-user accounts, no sign-up, no sharing. There is exactly one account
   and public registration is disabled (SUPABASE.md). Cloud sync is now the
   storage, not a feature: it is one account on one database, not device merge.
-- No dark mode
+- No light mode. IRON is dark only — see section 2.
 - No social features, sharing, or feeds
 - No exercise video library or form guides
 - No AI coach or auto-generated programs

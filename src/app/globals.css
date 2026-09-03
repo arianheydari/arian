@@ -157,7 +157,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Every number in this app is tabular. Columns must line up. Instrument Sans
+/* Every number in this app is tabular. Columns must line up. Switzer
    carries real tabular figures, so small inline numbers stay in the reading
    face and only the big ones get stamped. */
 .num {

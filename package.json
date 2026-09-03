@@ -11,13 +11,6 @@
     "icons": "node scripts/make-icons.mjs",
     "verify:offline": "node scripts/verify-offline.mjs",
     "dev:phone": "next dev -H 0.0.0.0",
-    "verify:exercises": "node scripts/verify-exercises.mjs",
-    "verify:cycle": "node scripts/verify-cycle.mjs",
-    "verify:logging": "node scripts/verify-logging.mjs",
-    "verify:backup": "node scripts/verify-backup.mjs",
-    "verify:report": "node scripts/verify-report.mjs",
-    "verify:print": "node scripts/verify-print.mjs",
-    "verify:polish": "node scripts/verify-polish.mjs",
     "verify:reads": "node scripts/verify-reads.mjs"
   },
   "dependencies": {

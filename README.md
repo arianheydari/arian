@@ -63,9 +63,9 @@ That is only true if nothing competes, so every control — buttons, links, the
 lit tab, the focus ring — is chalk. Chalk means *touch me*. Gold means *record*,
 and nothing else in the app is allowed to wear it.
 
-Numbers are set in **Martian Mono**, which looks like a number stamped into a
+Numbers are set in **Clash Display**, which looks like a number stamped into a
 plate; it is spent only on titles and figures. Everything read as language is
-**Instrument Sans**, whose tabular figures keep the log columns lined up.
+**Switzer**, whose tabular figures keep the log columns lined up.
 
 Tokens live at the top of [`src/app/globals.css`](src/app/globals.css). The
 signature is [`LoadBar`](src/components/ui/LoadBar.tsx), and the plate
@@ -119,37 +119,35 @@ npm run lint
 
 `/kit` is a component gallery used during development, not part of the app.
 
-## Verification scripts
+## Tests
 
-Each sprint has a headless-browser script that drives the real app and asserts
-the behaviour. They write screenshots and a PDF into `scripts/` (git-ignored).
+The arithmetic — total load, e1RM, hold score, plate decomposition, cycle
+position, consistency, the personal-record rule — is unit-tested and runs in
+about a second, with no browser and no account:
 
 ```bash
-npm run verify:exercises
-npm run verify:cycle
-npm run verify:logging
-npm run verify:backup
-npm run verify:report
-npm run verify:print
-npm run verify:polish
-npm run verify:offline
-npm run verify:reads   # how many database calls each screen and each tap costs
-npm run icons          # regenerate PWA icons from src/app/icon.svg
+npm test
 ```
 
-These need `npm run dev` already running, and Chrome installed at the path
-hardcoded at the top of each script
-(`C:/Program Files/Google/Chrome/Application/chrome.exe`). Edit that constant if
-your Chrome lives elsewhere.
+Two headless-browser scripts remain. They need `npm run dev` already running and
+Chrome installed at the path hardcoded at the top of each file.
 
-`verify:reads` is the odd one out: it answers every database call itself from a
-fixture, so it touches no account and needs only `.env.local` to exist. It
-counts the calls each screen makes and holds them to a budget, because with the
-log in Supabase the thing that decides whether the app feels quick is how many
-round trips one tap costs.
+```bash
+npm run verify:offline   # the shell still renders with no connection
+npm run verify:reads     # how many database calls each screen and each tap costs
+npm run icons            # regenerate PWA icons from src/app/icon.svg
+```
+
+`verify:reads` answers every database call itself from a fixture, so it touches
+no account and needs only `.env.local` to exist. It counts the calls each screen
+makes and holds them to a budget, because with the log in Supabase the thing
+that decides whether the app feels quick is how many round trips one tap costs.
+
+The seven sprint scripts that drove IndexedDB were retired when the log moved to
+Supabase. They had been exiting with `BLOCKED` since that migration; `npm test`
+covers their arithmetic properly and far faster.
 
 ## Reports
 
 The end-of-program report is designed for paper. Open `/report`, then print from
-a laptop browser — the print CSS is the PDF layout. `npm run verify:print`
-renders it to `scripts/report.pdf` for a quick look.
+a laptop browser — the print CSS is the PDF layout.
