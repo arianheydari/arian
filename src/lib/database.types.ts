@@ -30,6 +30,10 @@ export type Database = {
           category: Database["public"]["Enums"]["category"];
           measure: Database["public"]["Enums"]["measure"];
           bodyweight_factor: number;
+          target_low: number | null;
+          target_high: number | null;
+          increment_kg: number;
+          rest_target_seconds: number;
           archived: boolean;
           created_at: string;
         };
@@ -40,6 +44,10 @@ export type Database = {
           category: Database["public"]["Enums"]["category"];
           measure: Database["public"]["Enums"]["measure"];
           bodyweight_factor: number;
+          target_low?: number | null;
+          target_high?: number | null;
+          increment_kg?: number;
+          rest_target_seconds?: number;
           archived?: boolean;
           created_at?: string;
         };
@@ -50,6 +58,10 @@ export type Database = {
           category?: Database["public"]["Enums"]["category"];
           measure?: Database["public"]["Enums"]["measure"];
           bodyweight_factor?: number;
+          target_low?: number | null;
+          target_high?: number | null;
+          increment_kg?: number;
+          rest_target_seconds?: number;
           archived?: boolean;
           created_at?: string;
         };

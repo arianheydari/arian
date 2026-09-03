@@ -84,6 +84,10 @@ const EXERCISES = Array.from({ length: 12 }, (_, i) => ({
   category: i % 2 ? "push" : "pull",
   measure: "reps",
   bodyweight_factor: 1,
+  target_low: null,
+  target_high: null,
+  increment_kg: 2.5,
+  rest_target_seconds: 90,
   archived: false,
   created_at: "2026-01-01T00:00:00Z",
 }));

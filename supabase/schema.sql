@@ -20,6 +20,10 @@ create table exercises (
   category          category not null,
   measure           measure  not null,
   bodyweight_factor real not null,
+  target_low          integer,
+  target_high         integer,
+  increment_kg        real    not null default 2.5,
+  rest_target_seconds integer not null default 90,
   archived          boolean not null default false,
   created_at        timestamptz not null default now()
 );

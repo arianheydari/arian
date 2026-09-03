@@ -37,17 +37,34 @@ export function exerciseFromRow(r: Row<"exercises">): Exercise {
     category: r.category,
     measure: r.measure,
     bodyweightFactor: r.bodyweight_factor,
+    targetLow: r.target_low,
+    targetHigh: r.target_high,
+    // A backup written before these columns restores rows with them missing.
+    // See the note on exerciseToRow below.
+    incrementKg: r.increment_kg ?? 2.5,
+    restTargetSeconds: r.rest_target_seconds ?? 90,
     archived: r.archived,
     createdAt: new Date(r.created_at),
   };
 }
 
+/**
+ * The `??` here is not defensive noise. `restoreBackup` feeds objects parsed
+ * from a JSON file straight through this function, and a backup written before
+ * these four columns existed has no such keys: at runtime they are `undefined`
+ * while TypeScript believes they are numbers. The coalesce is what stops a
+ * restore writing nulls into two not-null columns.
+ */
 export function exerciseToRow(e: Omit<Exercise, "id">): Insert<"exercises"> {
   return {
     name: e.name,
     category: e.category,
     measure: e.measure,
     bodyweight_factor: e.bodyweightFactor,
+    target_low: e.targetLow ?? null,
+    target_high: e.targetHigh ?? null,
+    increment_kg: e.incrementKg ?? 2.5,
+    rest_target_seconds: e.restTargetSeconds ?? 90,
     archived: e.archived,
     created_at: e.createdAt.toISOString(),
   };
@@ -59,6 +76,10 @@ export function exercisePatch(p: Partial<Omit<Exercise, "id">>): Update<"exercis
   if (p.category !== undefined) out.category = p.category;
   if (p.measure !== undefined) out.measure = p.measure;
   if (p.bodyweightFactor !== undefined) out.bodyweight_factor = p.bodyweightFactor;
+  if (p.targetLow !== undefined) out.target_low = p.targetLow;
+  if (p.targetHigh !== undefined) out.target_high = p.targetHigh;
+  if (p.incrementKg !== undefined) out.increment_kg = p.incrementKg;
+  if (p.restTargetSeconds !== undefined) out.rest_target_seconds = p.restTargetSeconds;
   if (p.archived !== undefined) out.archived = p.archived;
   return out;
 }

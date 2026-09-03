@@ -20,6 +20,14 @@ export type Exercise = {
   measure: Measure;
   /** 1.0 pull-up/dip, 0.65 push-up, 0 machine. */
   bodyweightFactor: number;
+  /** Bottom and top of the rep or second range this lift works in. Null means
+      no progression target: the log screen simply says nothing. */
+  targetLow: number | null;
+  targetHigh: number | null;
+  /** What to add when the top of the range is earned twice. */
+  incrementKg: number;
+  /** Seconds of rest to aim for after a set of this. 0 means no alert. */
+  restTargetSeconds: number;
   /** Soft delete. Hides from the picker, keeps every past set. */
   archived: boolean;
   createdAt: Date;

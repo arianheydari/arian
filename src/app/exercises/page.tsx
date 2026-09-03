@@ -31,6 +31,10 @@ const BLANK: ExerciseDraft = {
   category: "pull",
   measure: "reps",
   bodyweightFactor: 1,
+  targetLow: null,
+  targetHigh: null,
+  incrementKg: 2.5,
+  restTargetSeconds: 90,
 };
 
 /** "Weighted Pull-up" is body plus plate. The factor is how much body counts. */
@@ -40,7 +44,11 @@ function meta(e: Exercise) {
     e.bodyweightFactor === 0
       ? "no bodyweight"
       : `body ×${e.bodyweightFactor.toFixed(2)}`;
-  return `${unit} · ${body}`;
+  const range =
+    e.targetLow !== null && e.targetHigh !== null
+      ? ` · ${e.targetLow}–${e.targetHigh}`
+      : "";
+  return `${unit} · ${body}${range} · ${e.restTargetSeconds}s rest`;
 }
 
 export default function Page() {
@@ -69,6 +77,10 @@ export default function Page() {
       category: e.category,
       measure: e.measure,
       bodyweightFactor: e.bodyweightFactor,
+      targetLow: e.targetLow,
+      targetHigh: e.targetHigh,
+      incrementKg: e.incrementKg,
+      restTargetSeconds: e.restTargetSeconds,
     });
     setOpen(true);
   };
@@ -216,6 +228,60 @@ export default function Page() {
             <p className="text-small text-ink-muted">
               How much of your bodyweight the lift carries. 1.00 pull-up and dip,
               0.65 push-up, 0 machine. You can type the number.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex gap-3">
+              <Stepper
+                label="Target from"
+                value={draft.targetLow ?? 0}
+                step={1}
+                min={0}
+                suffix={draft.measure === "reps" ? "reps" : "s"}
+                onChange={(targetLow) =>
+                  setDraft({ ...draft, targetLow: targetLow || null })
+                }
+              />
+              <Stepper
+                label="to"
+                value={draft.targetHigh ?? 0}
+                step={1}
+                min={0}
+                suffix={draft.measure === "reps" ? "reps" : "s"}
+                onChange={(targetHigh) =>
+                  setDraft({ ...draft, targetHigh: targetHigh || null })
+                }
+              />
+            </div>
+            <p className="text-small text-ink-muted">
+              The range this lift works in. Hit the top of it twice at the same
+              weight and the log asks for more. Leave both at zero for no target.
+            </p>
+          </div>
+
+          <Stepper
+            label="Weight step"
+            value={draft.incrementKg}
+            step={1.25}
+            min={0}
+            suffix="kg"
+            onChange={(incrementKg) => setDraft({ ...draft, incrementKg })}
+          />
+
+          <div className="flex flex-col gap-2">
+            <Stepper
+              label="Rest target"
+              value={draft.restTargetSeconds}
+              step={15}
+              min={0}
+              suffix="s"
+              onChange={(restTargetSeconds) =>
+                setDraft({ ...draft, restTargetSeconds })
+              }
+            />
+            <p className="text-small text-ink-muted">
+              Zero means the timer just counts up, with no alert.
             </p>
           </div>
 

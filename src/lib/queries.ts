@@ -61,7 +61,14 @@ export async function getExercises({ includeArchived = false } = {}) {
 
 export type ExerciseDraft = Pick<
   Exercise,
-  "name" | "category" | "measure" | "bodyweightFactor"
+  | "name"
+  | "category"
+  | "measure"
+  | "bodyweightFactor"
+  | "targetLow"
+  | "targetHigh"
+  | "incrementKg"
+  | "restTargetSeconds"
 >;
 
 export async function addExercise(draft: ExerciseDraft) {
