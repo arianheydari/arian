@@ -71,3 +71,15 @@ test("formatLoadout writes the loadout the way you would say it", () => {
   assert.equal(formatLoadout(0), "");
   assert.equal(formatLoadout(47.5), "25 + 20 + 2.5");
 });
+
+test("platesFor never draws more weight than was logged", () => {
+  for (const kg of [1, 2, 6, 13.75, 47.5, 101]) {
+    const sum = platesFor(kg).reduce((a, b) => a + b, 0);
+    assert.ok(sum <= kg + 1e-9, `${kg} kg drew ${sum} kg of plates`);
+  }
+});
+
+test("platesFor leaves a sub-plate remainder undrawn rather than rounding it up", () => {
+  assert.deepEqual(platesFor(1), []);
+  assert.deepEqual(platesFor(2), [1.25]);
+});

@@ -54,8 +54,9 @@ export function plateColor(kg: Plate) {
 /**
  * Breaks added weight into the plates you would actually pick up: greedy,
  * heaviest first, which is how anyone loads a belt. Anything left under the
- * smallest plate is folded onto the lightest one rather than dropped, so the
- * segments always add up to the number printed beside them.
+ * smallest plate is left undrawn rather than rounded up onto a plate that is
+ * not on the belt, so the segments never add up to more than the number
+ * printed beside them.
  *
  * Only meaningful for positive weight. Band assistance is negative and is
  * drawn as a notch taken back off the mass, not as plates.
@@ -72,7 +73,9 @@ export function platesFor(addedKg: number): Plate[] {
       left = Math.round((left - p) * 1000) / 1000;
     }
   }
-  if (left > 1e-9) out.push(1.25);
+  // Whatever is left is smaller than the smallest plate, or the loop guard
+  // above stopped early. Either way it is not a plate you could hang, so it is
+  // not drawn. The bar must never claim more weight than was logged.
   return out;
 }
 
