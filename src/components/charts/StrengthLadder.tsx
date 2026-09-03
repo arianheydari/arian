@@ -45,12 +45,20 @@ function Ladder({
 
   const table = picked
     ? {
-        head: ["Session", "Date", scoreLabel(picked.exercise.measure), "Body only", "PR"],
+        head: [
+          "Session",
+          "Date",
+          scoreLabel(picked.exercise.measure),
+          "Body only",
+          "Added",
+          "PR",
+        ],
         rows: picked.points.map((p) => [
           `S${p.index}`,
           formatDate(p.date),
           p.score,
           Math.round(p.baseline * 10) / 10,
+          p.addedKg,
           p.isPr ? "yes" : "",
         ]),
       }
@@ -172,10 +180,23 @@ function Ladder({
       return "One session so far.";
     }
     const pct = picked.deltaPct === null ? "" : ` (${picked.deltaPct > 0 ? "+" : "−"}${Math.abs(picked.deltaPct)}%)`;
-    return `${formatScore(picked.first, picked.exercise.measure)} to ${formatScore(
+    const head = `${formatScore(picked.first, picked.exercise.measure)} to ${formatScore(
       picked.last,
       picked.exercise.measure,
     )}${pct}. That is ${formatDelta(picked.deltaKg, picked.exercise.measure === "seconds" ? "kg·s" : "kg")} on total load.`;
+
+    const s = picked.split;
+    if (!s) return head;
+    // The body kilos are not fake load — they are mass actually carried. Naming
+    // them for what they are, rather than as the part that was not real, is the
+    // difference between an honest number and a discouraging one.
+    if (s.real < 0) {
+      return `${head} But ${Math.abs(s.body)} kg of body went on underneath it: at my old weight this set scores ${Math.abs(s.real)} kg less than the first one.`;
+    }
+    if (s.body < 0) {
+      return `${head} And on a body ${Math.abs(s.body)} kg lighter, so all of it is the belt and the reps.`;
+    }
+    return `${head} ${s.body} kg of that is bodyweight I now carry; ${s.real} kg is the belt and the reps.`;
   };
 
   return (

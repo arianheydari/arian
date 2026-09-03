@@ -1,7 +1,7 @@
 "use client";
 
 import { consistency, cyclesCompleted, workSlots } from "./cycle";
-import { setScore, totalLoad } from "./load";
+import { setScore, splitGain, totalLoad, type Gain } from "./load";
 import { getExercises, getProgram, getSessionsForProgram } from "./queries";
 import { scoredSetsByExercise, type ScoredSet } from "./records";
 import { setFromRow } from "./rows";
@@ -46,6 +46,10 @@ export type LadderPoint = {
   /** The same set with the plate taken off. The gap is the program. */
   baseline: number;
   isPr: boolean;
+  /** What the split needs: the set behind the score, and the body under it. */
+  bodyweightKg: number;
+  addedKg: number;
+  reps: number;
 };
 
 export type ExerciseSeries = {
@@ -57,6 +61,8 @@ export type ExerciseSeries = {
   deltaKg: number;
   /** Null when there is only one session to compare, or a zero baseline. */
   deltaPct: number | null;
+  /** Null when the question does not apply. See splitGain in load.ts. */
+  split: Gain | null;
   /** Load times reps, or load times seconds. One bar of the volume grid. */
   work: number[];
   totalWork: number;
@@ -306,6 +312,9 @@ export async function buildReport(programId: string): Promise<Report | null> {
           score: row.score,
           baseline,
           isPr: row.isPr || Boolean(held?.isPr),
+          bodyweightKg: row.session.bodyweightKg,
+          addedKg: row.set.addedKg,
+          reps: row.set.reps ?? 0,
         });
       } else if (row.isPr) {
         held.isPr = true;
@@ -334,6 +343,10 @@ export async function buildReport(programId: string): Promise<Report | null> {
       deltaKg: round1(last - first),
       deltaPct:
         ladder.length > 1 && first > 0 ? round1(((last - first) / first) * 100) : null,
+      split:
+        exercise.measure === "reps" && ladder.length > 1
+          ? splitGain(ladder[0], ladder[ladder.length - 1], exercise.bodyweightFactor)
+          : null,
       work,
       totalWork: round1(work.reduce((a, b) => a + b, 0)),
     });

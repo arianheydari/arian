@@ -6,6 +6,7 @@ import {
   holdScore,
   platesFor,
   setScore,
+  splitGain,
   totalLoad,
 } from "./load";
 import type { Exercise, SetEntry } from "./types";
@@ -82,4 +83,36 @@ test("platesFor never draws more weight than was logged", () => {
 test("platesFor leaves a sub-plate remainder undrawn rather than rounding it up", () => {
   assert.deepEqual(platesFor(1), []);
   assert.deepEqual(platesFor(2), [1.25]);
+});
+
+test("splitGain separates the body half from the lifting half, and they add up", () => {
+  const got = splitGain(
+    { bodyweightKg: 80, addedKg: 20, reps: 5 },
+    { bodyweightKg: 82.5, addedKg: 22.5, reps: 5 },
+    1,
+  );
+  assert.deepEqual(got, { body: 2.9, real: 2.9 });
+  assert.equal(
+    Math.round((got!.body + got!.real) * 10) / 10,
+    Math.round((e1rm(105, 5) - e1rm(100, 5)) * 10) / 10,
+  );
+});
+
+test("splitGain says nothing when the body cannot be the cause", () => {
+  const same = { bodyweightKg: 80, addedKg: 20, reps: 5 };
+  // A machine carries no bodyweight.
+  assert.equal(splitGain(same, { ...same, addedKg: 30 }, 0), null);
+  // Half a kilo is water, not a change.
+  assert.equal(splitGain(same, { ...same, bodyweightKg: 80.4 }, 1), null);
+});
+
+test("splitGain reads a lighter body as extra credit, not a penalty", () => {
+  const got = splitGain(
+    { bodyweightKg: 82, addedKg: 20, reps: 5 },
+    { bodyweightKg: 80, addedKg: 25, reps: 5 },
+    1,
+  );
+  assert.ok(got !== null);
+  assert.ok(got.body < 0);
+  assert.ok(got.real > 0);
 });

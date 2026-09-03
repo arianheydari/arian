@@ -123,3 +123,52 @@ export function formatScore(score: number, measure: Exercise["measure"]) {
 export function scoreLabel(measure: Exercise["measure"]) {
   return measure === "seconds" ? "hold score" : "e1RM";
 }
+
+/* ------------------------------------------------------- body versus plate */
+
+export type Gain = { body: number; real: number };
+
+/**
+ * Split an e1RM improvement into the part the extra bodyweight carried and the
+ * part that was the belt and the reps.
+ *
+ * e1RM is a product of load and an effort multiplier, and both move, so the
+ * change has an interaction term with no natural owner. Rather than divide it
+ * arbitrarily, `body` is measured against a counterfactual — today's exact set
+ * at the old bodyweight — and `real` is what is left. Both of `real`'s
+ * endpoints then sit at the same bodyweight, so the body is genuinely
+ * cancelled out of it rather than averaged away, and the two always sum to the
+ * true delta.
+ *
+ * The convention: bodyweight is pinned at its OLD value. Pinning it at the new
+ * value instead would move `body` by f·Δb·Δr/60, which is below the printed
+ * precision unless the reps moved a long way at the same time.
+ *
+ * Null means the question does not apply — see the guards below.
+ */
+export function splitGain(
+  from: { bodyweightKg: number; addedKg: number; reps: number },
+  to: { bodyweightKg: number; addedKg: number; reps: number },
+  factor: number,
+): Gain | null {
+  // No bodyweight in the lift, so none of the gain can be bodyweight.
+  if (factor <= 0) return null;
+
+  const deltaBody = to.bodyweightKg - from.bodyweightKg;
+  // Two weigh-ins a month apart swing a kilo on water alone. Below that there
+  // is no signal, only noise, and a confident sentence about noise is a lie.
+  if (Math.abs(deltaBody) < 1) return null;
+
+  const loadFrom = totalLoad(from.bodyweightKg, factor, from.addedKg);
+  const loadTo = totalLoad(to.bodyweightKg, factor, to.addedKg);
+  // Heavy band assistance can take the load to nothing. A share of a
+  // non-positive score means nothing.
+  if (loadFrom <= 0 || loadTo <= 0) return null;
+
+  const delta = e1rm(loadTo, to.reps) - e1rm(loadFrom, from.reps);
+  const body = Math.round(factor * deltaBody * (1 + to.reps / 30) * 10) / 10;
+  // `real` by subtraction, so the two halves always add up to what is printed
+  // above them. A split whose parts disagree with its total is worse than none.
+  const real = Math.round((delta - body) * 10) / 10;
+  return { body, real };
+}
