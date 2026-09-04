@@ -55,6 +55,18 @@ try {
     downloadThroughput: -1,
     uploadThroughput: -1,
   });
+  // emulateNetworkConditions cuts the traffic, but it does not flip
+  // navigator.onLine and it does not fire the `offline` event. A real phone
+  // losing signal does both, and that pair is what the banner listens to, so
+  // without this the check below was asserting a state the harness never
+  // created. Installed on new documents, so every reload below opens the way
+  // the app opens in aeroplane mode.
+  await page.evaluateOnNewDocument(() => {
+    Object.defineProperty(Navigator.prototype, "onLine", {
+      configurable: true,
+      get: () => false,
+    });
+  });
   pass("network switched off");
 
   // 4. Reload each route offline and confirm real content renders.
@@ -76,6 +88,10 @@ try {
   // 5. The offline state has to be said out loud. A cached shell over a
   //    database it cannot reach is the one failure that looks like success.
   await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
+  // The banner is React's to draw, and domcontentloaded is well before React
+  // has run. Reading straight after the navigation measured an empty document,
+  // not a missing banner.
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 2000)));
   const banner = await page.evaluate(
     () => document.querySelector("[data-network-banner]")?.innerText ?? "",
   );
