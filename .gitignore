@@ -44,3 +44,6 @@ next-env.d.ts
 # Verification artefacts (screenshots and PDFs written by scripts/verify-*.mjs)
 scripts/*.png
 scripts/*.pdf
+
+# Local editor and agent config, per machine
+.claude/
