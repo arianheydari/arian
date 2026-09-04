@@ -10,6 +10,7 @@ import { PlateLegend } from "@/components/ui/PlateLegend";
 import { Screen } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
 import { Stepper } from "@/components/ui/Stepper";
+import { RestTimer, type Rest } from "@/components/SessionLog";
 import { formatLoadout } from "@/lib/load";
 
 /** One shared scale, the way a real list of sets is drawn. */
@@ -34,10 +35,24 @@ const BAR_ROWS = [
  * mark is the shipped component, so the page cannot drift into a prettier
  * fiction than the app.
  */
+/**
+ * A rest that started `secondsAgo` before `from`, against a 90 second target:
+ * 35 is mid-rest, 105 is well past it. Both states, on one page.
+ */
+const demoRest = (from: number, secondsAgo: number): Rest => ({
+  startedAt: from - secondsAgo * 1000,
+  target: 90,
+  fired: secondsAgo >= 90,
+});
+
 export default function KitPage() {
   const [addedKg, setAddedKg] = useState(20);
   const [reps, setReps] = useState(5);
   const [sheetOpen, setSheetOpen] = useState(false);
+  /* Read once, in an initialiser. A render may not read a clock. */
+  const [mounted] = useState(() => Date.now());
+  const [counting, setCounting] = useState<Rest>(() => demoRest(mounted, 35));
+  const [overrun, setOverrun] = useState<Rest>(() => demoRest(mounted, 105));
 
   return (
     <Screen title="Component kit">
@@ -162,6 +177,32 @@ export default function KitPage() {
             <dd className="stamp text-h1 font-semibold text-warn">6.4 days</dd>
           </div>
         </dl>
+      </Card>
+
+      {/* Both states of the shipped timer. onFire marks the rest rung without
+          sounding it: the bell is a real side effect and a reference page has
+          no business ringing one. */}
+      <Card title="Rest timer">
+        <div className="flex flex-col gap-3">
+          <RestTimer
+            rest={counting}
+            onFire={() => setCounting((r) => ({ ...r, fired: true }))}
+            onNudge={(d) =>
+              setCounting((r) => ({ ...r, target: Math.max(0, r.target + d) }))
+            }
+            onReset={() => setCounting(demoRest(mounted, 35))}
+            onDismiss={() => setCounting(demoRest(mounted, 35))}
+          />
+          <RestTimer
+            rest={overrun}
+            onFire={() => setOverrun((r) => ({ ...r, fired: true }))}
+            onNudge={(d) =>
+              setOverrun((r) => ({ ...r, target: Math.max(0, r.target + d) }))
+            }
+            onReset={() => setOverrun(demoRest(mounted, 105))}
+            onDismiss={() => setOverrun(demoRest(mounted, 105))}
+          />
+        </div>
       </Card>
 
       <Card title="Sheet">

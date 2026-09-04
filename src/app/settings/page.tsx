@@ -2,6 +2,7 @@
 
 import { useQuery } from "@/lib/useQuery";
 import {
+  Bell,
   CloudCheck,
   DownloadSimple,
   SignOut,
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { PlateLegend } from "@/components/ui/PlateLegend";
 import { Screen } from "@/components/ui/Screen";
+import { Segmented } from "@/components/ui/Segmented";
 import {
   backupStatus,
   dataCounts,
@@ -23,6 +25,7 @@ import {
   type Counts,
 } from "@/lib/backup";
 import { formatDate } from "@/lib/date";
+import { askToNotify, fireRest, restSoundOn, setRestSound } from "@/lib/rest";
 import { signOut } from "@/lib/supabase";
 
 /* =========================================================================
@@ -62,6 +65,12 @@ export default function SettingsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [armed, setArmed] = useState(false);
+  /* Read once, on the client. AuthGate renders a loading screen until the
+     session resolves, so this component's first render is never the one the
+     server produced and reading storage here cannot desync hydration. */
+  const [sound, setSound] = useState(() => restSoundOn());
+  /** Null until the button is pressed. Only then is there anything to say. */
+  const [permission, setPermission] = useState<NotificationPermission | null>(null);
 
   const say = (text: string) => {
     setMessage(text);
@@ -197,6 +206,55 @@ export default function SettingsPage() {
           {error ?? message}
         </p>
       )}
+
+      {/* What the rest timer can and cannot do. The copy promises only what
+          the platform actually delivers: a client-side alert needs the page
+          alive, and no amount of code changes that. */}
+      <Card title="Rest alerts">
+        <Segmented<"on" | "off">
+          label="Beep"
+          value={sound ? "on" : "off"}
+          options={[
+            { value: "on", label: "Beep" },
+            { value: "off", label: "Silent" },
+          ]}
+          onChange={(v) => {
+            setSound(v === "on");
+            setRestSound(v === "on");
+          }}
+        />
+
+        <div className="mt-4 flex flex-col gap-2">
+          {/* The permission request has to sit inside a real click. Asked for
+              from an effect or a timer, iOS refuses it without a word. */}
+          <Button
+            full
+            variant="secondary"
+            icon={<Bell size={16} weight="bold" />}
+            onClick={async () => setPermission(await askToNotify())}
+          >
+            Allow notifications
+          </Button>
+          <Button full variant="ghost" onClick={() => fireRest()}>
+            Test the alert
+          </Button>
+        </div>
+
+        {permission && (
+          <p data-permission className="mt-3 text-small text-ink-muted">
+            {permission === "granted"
+              ? "Notifications are allowed."
+              : "Notifications are blocked. The beep and the buzz still work."}
+          </p>
+        )}
+
+        <p className="mt-3 text-small text-ink-muted">
+          The alert needs the screen on. Rest runs while the app is open, and
+          the phone keeps the screen awake by itself. With the screen locked,
+          iPhone stops the app&apos;s clock and nothing can ring. Vibration is
+          Android only.
+        </p>
+      </Card>
 
       <Card title="In this account">
         {counts ? (

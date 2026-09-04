@@ -32,10 +32,12 @@ import {
 } from "@/lib/types";
 import {
   formatClock,
+  formatCountdown,
   formatDate,
   fromDateInput,
   toDateInput,
 } from "@/lib/date";
+import { armRest, fireRest, releaseRest } from "@/lib/rest";
 import {
   formatAdded,
   formatEffort,
@@ -70,32 +72,172 @@ import {
     fresh object to everything downstream of it. */
 const EMPTY_HISTORY: ReadonlyMap<string, ScoredSet[]> = new Map();
 
-/** Counts up from the last set closed. Reset by hand when an exercise ends. */
-function RestTimer({ startedAt, onReset }: { startedAt: number; onReset: () => void }) {
+/* ------------------------------------------------------------- rest timer */
+
+/** Keyed to the session, so finishing one and starting another does not
+    inherit a stale clock. */
+const restKey = (sessionId: string) => `arian.rest.${sessionId}`;
+
+function readRest(sessionId: string): Rest | null {
+  try {
+    const raw = localStorage.getItem(restKey(sessionId));
+    if (!raw) return null;
+    const v: unknown = JSON.parse(raw);
+    // Anything that is not the shape written below is treated as absent. A
+    // hand-edited or half-written value must not put NaN on the screen.
+    if (
+      typeof v !== "object" ||
+      v === null ||
+      typeof (v as Rest).startedAt !== "number" ||
+      typeof (v as Rest).target !== "number" ||
+      typeof (v as Rest).fired !== "boolean"
+    ) {
+      return null;
+    }
+    return v as Rest;
+  } catch {
+    return null;
+  }
+}
+
+function writeRest(sessionId: string, rest: Rest | null) {
+  try {
+    if (rest) localStorage.setItem(restKey(sessionId), JSON.stringify(rest));
+    else localStorage.removeItem(restKey(sessionId));
+  } catch {
+    // Private mode, or storage full. The timer still runs for this visit.
+  }
+}
+
+/* The three places the clock is read live out here rather than in the
+   component, because reading a clock is not something a render may do. */
+
+/** A rest that starts now. */
+function restStartingNow(target: number): Rest {
+  return { startedAt: Date.now(), target, fired: false };
+}
+
+/** Back to the top of the same target. */
+function restRestarted(rest: Rest): Rest {
+  return { ...rest, startedAt: Date.now(), fired: false };
+}
+
+/**
+ * A nudge moves the finish line, not the start. If the new line is still
+ * ahead, the bell is armed again; if the tap moved it into the past, the rest
+ * is simply over and nothing rings.
+ */
+function restNudged(rest: Rest, deltaSeconds: number): Rest {
+  const target = Math.max(0, rest.target + deltaSeconds);
+  const elapsed = (Date.now() - rest.startedAt) / 1000;
+  return { ...rest, target, fired: elapsed >= target };
+}
+
+/** What the timer is, and what it is worth persisting. */
+export type Rest = {
+  /** Absolute epoch ms. Never a count of ticks: a throttled tab loses ticks,
+      it cannot lose a timestamp. */
+  startedAt: number;
+  /** Seconds of rest to aim for. 0 means count up with no alert. */
+  target: number;
+  /** Whether the bell has already rung for this rest. Persisted, so a reload
+      does not ring it a second time — and so a rest the app was killed
+      during still rings, late, rather than being silently skipped. */
+  fired: boolean;
+};
+
+/**
+ * Counts down to the exercise's rest target, then keeps counting past it.
+ *
+ * Elapsed is always `Date.now()` minus a stored timestamp, so a backgrounded
+ * tab, a locked phone or a reload reports the rest as late rather than
+ * pretending it never ended. Every route back to the screen re-reads the
+ * clock, because the one-second interval is the first thing a browser
+ * throttles.
+ */
+export function RestTimer({
+  rest,
+  onFire,
+  onNudge,
+  onReset,
+  onDismiss,
+}: {
+  rest: Rest;
+  onFire: () => void;
+  onNudge: (deltaSeconds: number) => void;
+  onReset: () => void;
+  onDismiss: () => void;
+}) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
+    const tick = () => setNow(Date.now());
+    const id = setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
+    window.addEventListener("pageshow", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("focus", tick);
+      window.removeEventListener("pageshow", tick);
+    };
   }, []);
+
+  const elapsed = (now - rest.startedAt) / 1000;
+  const left = rest.target - elapsed;
+  const due = rest.target > 0 && left <= 0;
+
+  useEffect(() => {
+    if (due && !rest.fired) onFire();
+  }, [due, rest.fired, onFire]);
 
   return (
     <div
       data-rest
-      className="flex items-center justify-between gap-3 rounded-md border border-line bg-surface px-4 py-2 shadow-card"
+      className="flex flex-col gap-2 rounded-md border border-line bg-surface px-4 py-2 shadow-card"
     >
-      <span className="flex items-center gap-2 text-small text-ink-muted">
-        <Timer size={18} />
-        Rest
-      </span>
-      <span className="num text-h1 text-ink">{formatClock((now - startedAt) / 1000)}</span>
-      <Button
-        variant="ghost"
-        icon={<ArrowCounterClockwise size={16} weight="bold" />}
-        onClick={onReset}
-      >
-        Reset
-      </Button>
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2 text-small text-ink-muted">
+          <Timer size={18} />
+          Rest
+        </span>
+
+        {/* Warn is a state colour, and state colours are text only. Not gold:
+            that is the record's and nothing else may wear it. */}
+        <span
+          data-rest-clock
+          className={`num text-h1 ${due ? "stamp-in text-warn" : "text-ink"}`}
+        >
+          {rest.target > 0 ? formatCountdown(left) : formatClock(elapsed)}
+        </span>
+
+        <Button variant="ghost" onClick={onDismiss}>
+          Dismiss
+        </Button>
+      </div>
+
+      <div className="flex items-center gap-2">
+        {rest.target > 0 && (
+          <>
+            {/* For the day the target is wrong. The clock keeps running. */}
+            <Button variant="ghost" onClick={() => onNudge(-15)}>
+              −15s
+            </Button>
+            <Button variant="ghost" onClick={() => onNudge(15)}>
+              +15s
+            </Button>
+          </>
+        )}
+        <Button
+          variant="ghost"
+          className="ml-auto"
+          icon={<ArrowCounterClockwise size={16} weight="bold" />}
+          onClick={onReset}
+        >
+          Reset
+        </Button>
+      </div>
     </div>
   );
 }
@@ -217,7 +359,20 @@ export function SessionLog({
 
   const [sheet, setSheet] = useState<"picker" | "set" | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [restStart, setRestStart] = useState<number | null>(null);
+  /* The one thing on this screen that was not written down. It lived in plain
+     state, so navigating away or reloading lost it — the single exception to
+     the promise at the top of this file. It is on the device now, keyed to the
+     session, and read back here.
+
+     Read in the initialiser rather than in an effect: both call sites key this
+     component on the session id, so a different session is a different mount,
+     and the first render always returns the loading screen anyway. */
+  const [rest, setRest] = useState<Rest | null>(() => readRest(session.id));
+
+  const putRest = (next: Rest | null) => {
+    setRest(next);
+    writeRest(session.id, next);
+  };
   const note = useTypedThrough(session.note, (value) =>
     updateSession(session.id, { note: value }),
   );
@@ -280,9 +435,18 @@ export function SessionLog({
      numbers stop moving. Detected in the gym, shown in the gym. */
   const closeSet = async () => {
     const closed = editingId;
+    const closedSet = closed ? sets?.find((s) => s.id === closed) ?? null : null;
+    // The rest target comes off the exercise list already in memory, so
+    // closing a set costs exactly the reads it always did.
+    const restTarget = closedSet
+      ? byId.get(closedSet.exerciseId)?.restTargetSeconds ?? 0
+      : 0;
     setSheet(null);
     setEditingId(null);
-    setRestStart(Date.now());
+    putRest(restStartingNow(restTarget));
+    // Must happen inside this tap: both platforms refuse audio and a wake lock
+    // that were not asked for by a real gesture.
+    armRest(restTarget);
     if (!closed) return;
     const { prIds: prs } = await prSetIdsForSession(session.id);
     setCelebrate(prs.has(closed) ? closed : null);
@@ -420,8 +584,20 @@ export function SessionLog({
         </div>
       )}
 
-      {restStart !== null && (
-        <RestTimer startedAt={restStart} onReset={() => setRestStart(Date.now())} />
+      {rest !== null && (
+        <RestTimer
+          rest={rest}
+          onFire={() => {
+            fireRest();
+            putRest({ ...rest, fired: true });
+          }}
+          onNudge={(delta) => putRest(restNudged(rest, delta))}
+          onReset={() => putRest(restRestarted(rest))}
+          onDismiss={() => {
+            putRest(null);
+            releaseRest();
+          }}
+        />
       )}
 
       <section className="flex flex-col gap-2">

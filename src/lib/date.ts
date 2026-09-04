@@ -32,8 +32,20 @@ export function sameDay(a: Date, b: Date) {
   return startOfDay(a).getTime() === startOfDay(b).getTime();
 }
 
-/** Rest timer readout. Counts up from the last saved set. */
+/** A count of seconds as a clock. Never negative: below zero reads 0:00. */
 export function formatClock(totalSeconds: number) {
   const s = Math.max(0, Math.floor(totalSeconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/**
+ * Seconds remaining, as a clock. Past zero it keeps going and wears a plus,
+ * because "how long have I actually been sitting here" is the question a rest
+ * timer exists to answer, and a timer frozen at 0:00 has thrown it away.
+ */
+export function formatCountdown(secondsLeft: number) {
+  const over = secondsLeft < 0;
+  const s = Math.floor(Math.abs(secondsLeft));
+  const clock = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  return over ? `+${clock}` : clock;
 }
