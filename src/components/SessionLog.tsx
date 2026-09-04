@@ -44,7 +44,8 @@ import {
   setScore,
   totalLoad,
 } from "@/lib/load";
-import { prSetIdsForSession } from "@/lib/records";
+import { formatTarget, nextTarget } from "@/lib/progression";
+import { prSetIdsForSession, type ScoredSet } from "@/lib/records";
 import {
   appendSet,
   copySetsInto,
@@ -64,6 +65,10 @@ import {
    the moment its exercise is picked, and every later change is written
    straight through. Closing the app mid-set loses nothing.
    ========================================================================= */
+
+/** One shared empty map, so a render before the read lands does not hand a
+    fresh object to everything downstream of it. */
+const EMPTY_HISTORY: ReadonlyMap<string, ScoredSet[]> = new Map();
 
 /** Counts up from the last set closed. Reset by hand when an exercise ends. */
 function RestTimer({ startedAt, onReset }: { startedAt: number; onReset: () => void }) {
@@ -198,13 +203,17 @@ export function SessionLog({
     FIXED,
   );
 
-  // Which sets in this session are records. Live, so correcting a bodyweight
-  // or a rep count re-reads the badges straight away.
-  const prIds = useQuery(
+  // Which sets in this session are records, and the scored history behind
+  // them. Live, so correcting a bodyweight or a rep count re-reads the badges
+  // straight away. One read answers both: the target below is computed from
+  // the map this call was already building.
+  const outlook = useQuery(
     () => prSetIdsForSession(session.id),
     [session.id],
     ["sets", "sessions", "exercises"],
   );
+  const prIds = outlook?.prIds ?? null;
+  const byExercise = outlook?.byExercise ?? EMPTY_HISTORY;
 
   const [sheet, setSheet] = useState<"picker" | "set" | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -228,6 +237,19 @@ export function SessionLog({
     [editing?.exerciseId, session.id],
     FIXED,
   );
+
+  /* What to aim for on this lift, from the user's own two numbers. The history
+     comes out of the read above, so this costs nothing. Working sets only:
+     a warm-up is not the set the target is about. */
+  const target =
+    editing && editingExercise && !editing.isWarmup
+      ? nextTarget(
+          (byExercise.get(editing.exerciseId) ?? []).filter(
+            (s) => s.set.sessionId !== session.id,
+          ),
+          editingExercise,
+        )
+      : null;
 
   if (!sets || !all) return <LoadingScreen title={title} />;
 
@@ -262,7 +284,7 @@ export function SessionLog({
     setEditingId(null);
     setRestStart(Date.now());
     if (!closed) return;
-    const prs = await prSetIdsForSession(session.id);
+    const { prIds: prs } = await prSetIdsForSession(session.id);
     setCelebrate(prs.has(closed) ? closed : null);
   };
 
@@ -610,11 +632,30 @@ export function SessionLog({
       >
         {editing && editingExercise && (
           <div className="flex flex-col gap-5">
-            <p className="num text-small text-ink-muted">
-              {last
-                ? `Last time: ${formatEffort(last.set)} · ${formatAdded(last.set.addedKg)}`
-                : "First time logging this one."}
-            </p>
+            {/* What to aim for, what was done last time, and the rule that
+                connects them — one block, so the target is never a number
+                that arrived from nowhere. */}
+            <div className="flex flex-col gap-1">
+              {target && (
+                <p data-target className="text-body font-semibold text-ink">
+                  Target{" "}
+                  <span className="num">{formatTarget(target, editingExercise)}</span>
+                </p>
+              )}
+
+              <p className="num text-small text-ink-muted">
+                {last
+                  ? `Last time: ${formatEffort(last.set)} · ${formatAdded(last.set.addedKg)}`
+                  : "First time logging this one."}
+              </p>
+
+              {target && editingExercise.targetHigh !== null && (
+                <p className="text-small text-ink-muted">
+                  Two sessions at {editingExercise.targetHigh}, then{" "}
+                  {formatAdded(editingExercise.incrementKg)}.
+                </p>
+              )}
+            </div>
 
             {editingExercise.measure === "reps" ? (
               <Stepper

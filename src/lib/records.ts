@@ -118,7 +118,14 @@ export async function scoredSetsByExercise(exercises: Exercise[], only?: string[
   return scoreRows(await readWorkingSets(only), exercises);
 }
 
-/** The PR sets in one session. This is what puts the badge on a row. */
+/**
+ * The PR sets in one session, and the history that decided them. This is what
+ * puts the badge on a row.
+ *
+ * Both come out of the same read: the scored map was already built here and
+ * then thrown away, and the progression target on the log screen is the thing
+ * that wanted it. Widening the return value costs no round trip.
+ */
 export async function prSetIdsForSession(sessionId: string) {
   const rows = unwrap(
     await supabase
@@ -131,8 +138,9 @@ export async function prSetIdsForSession(sessionId: string) {
   );
   const exerciseIds = [...new Set(rows.map((r) => r.exercise_id))];
 
-  const out = new Set<string>();
-  if (exerciseIds.length === 0) return out;
+  const prIds = new Set<string>();
+  const byExercise = new Map<string, ScoredSet[]>();
+  if (exerciseIds.length === 0) return { prIds, byExercise };
 
   // Both reads answer at once: neither one needs the other's rows, and this
   // runs on every edit to an open session, so it is the read that has to be
@@ -143,12 +151,13 @@ export async function prSetIdsForSession(sessionId: string) {
     readWorkingSets(exerciseIds),
   ]);
 
-  for (const scored of scoreRows(working, exercises).values()) {
+  for (const [exerciseId, scored] of scoreRows(working, exercises)) {
+    byExercise.set(exerciseId, scored);
     for (const row of scored) {
-      if (row.isPr && row.set.sessionId === sessionId) out.add(row.set.id);
+      if (row.isPr && row.set.sessionId === sessionId) prIds.add(row.set.id);
     }
   }
-  return out;
+  return { prIds, byExercise };
 }
 
 export type RecordRow = {
