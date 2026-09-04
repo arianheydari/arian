@@ -37,10 +37,13 @@ export function exerciseFromRow(r: Row<"exercises">): Exercise {
     category: r.category,
     measure: r.measure,
     bodyweightFactor: r.bodyweight_factor,
-    targetLow: r.target_low,
-    targetHigh: r.target_high,
-    // A backup written before these columns restores rows with them missing.
-    // See the note on exerciseToRow below.
+    // All four coalesce for the same reason: a row can arrive without these
+    // keys at all. A backup written before the migration is one way; a
+    // database the migration has not been run against yet is the other, and
+    // there `target_low` is `undefined` rather than null, which every
+    // `=== null` guard downstream would wave straight through.
+    targetLow: r.target_low ?? null,
+    targetHigh: r.target_high ?? null,
     incrementKg: r.increment_kg ?? 2.5,
     restTargetSeconds: r.rest_target_seconds ?? 90,
     archived: r.archived,
