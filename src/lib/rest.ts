@@ -20,6 +20,13 @@
 
 let ctx: AudioContext | null = null;
 let lock: WakeLockSentinel | null = null;
+/**
+ * Whether a rest is actually running. Without it the re-acquire below fires on
+ * the very first tab switch of a visit — `lock` is null before anything has
+ * ever been armed — and the app would hold the screen awake for a rest that
+ * does not exist, and go on doing it after every dismiss.
+ */
+let wanted = false;
 
 /** Whether the beep plays. Kept on the device rather than in the account: it
     is a property of where you are training, not of who you are. */
@@ -56,7 +63,7 @@ async function hold() {
 
 if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && lock === null) void hold();
+    if (wanted && document.visibilityState === "visible" && lock === null) void hold();
   });
 }
 
@@ -81,6 +88,7 @@ export function setRestSound(on: boolean) {
     still on the stack, and keeps the screen up for the rest that follows. */
 export function armRest(seconds: number) {
   if (seconds <= 0) return;
+  wanted = true;
   audio();
   void hold();
 }
@@ -121,8 +129,12 @@ export function fireRest() {
   }
 }
 
-/** Safe to call twice, and safe to call when nothing was ever held. */
+/**
+ * The rest is over, by the bell or by hand. Let the screen sleep again.
+ * Safe to call twice, and safe to call when nothing was ever held.
+ */
 export function releaseRest() {
+  wanted = false;
   void lock?.release().catch(() => {});
   lock = null;
 }

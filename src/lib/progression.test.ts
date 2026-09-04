@@ -31,6 +31,38 @@ test("no history means no target", () => {
   assert.equal(nextTarget([], pullup), null);
 });
 
+test("a range that reads backwards is a typo, not a target", () => {
+  assert.equal(
+    nextTarget(hist(["a", 20, 6]), { ...pullup, targetLow: 8, targetHigh: 5 }),
+    null,
+  );
+});
+
+test("two sessions on one day are ordered by the loop, not by the clock", () => {
+  /* Both land on local midnight of the same date, so the timestamp cannot
+     separate them. Slot 3 is the later session, and it is the one the target
+     must be built from. */
+  const sameDay = [
+    {
+      set: { id: "a", sessionId: "a", addedKg: 20, reps: 8, seconds: null, order: 1 },
+      session: { id: "a", date: new Date(2026, 5, 1), cycleNumber: 1, slotOrder: 1 },
+      exercise: pullup,
+      score: 0,
+      isPr: false,
+    },
+    {
+      set: { id: "b", sessionId: "b", addedKg: 25, reps: 5, seconds: null, order: 1 },
+      session: { id: "b", date: new Date(2026, 5, 1), cycleNumber: 1, slotOrder: 3 },
+      exercise: pullup,
+      score: 0,
+      isPr: false,
+    },
+  ] as never as ScoredSet[];
+
+  // From the slot 3 session: 5 reps at 25 kg, so one rep more at the same load.
+  assert.deepEqual(nextTarget(sameDay, pullup), { addedKg: 25, effort: 6 });
+});
+
 test("below the top of the range, ask for one more rep", () => {
   assert.deepEqual(nextTarget(hist(["a", 20, 6]), pullup), { addedKg: 20, effort: 7 });
 });

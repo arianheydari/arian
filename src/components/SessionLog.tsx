@@ -78,6 +78,9 @@ const EMPTY_HISTORY: ReadonlyMap<string, ScoredSet[]> = new Map();
     inherit a stale clock. */
 const restKey = (sessionId: string) => `arian.rest.${sessionId}`;
 
+/** Older than this and a stored rest is history, not a clock. */
+const STALE_AFTER_MS = 60 * 60 * 1000;
+
 function readRest(sessionId: string): Rest | null {
   try {
     const raw = localStorage.getItem(restKey(sessionId));
@@ -94,6 +97,10 @@ function readRest(sessionId: string): Rest | null {
     ) {
       return null;
     }
+    // A rest that started an hour ago is not a rest, it is a session that was
+    // closed and reopened. Reading it back would greet you with a four-figure
+    // overrun, which is noise dressed up as information.
+    if (Date.now() - (v as Rest).startedAt > STALE_AFTER_MS) return null;
     return v as Rest;
   } catch {
     return null;
@@ -128,7 +135,10 @@ function restRestarted(rest: Rest): Rest {
  * is simply over and nothing rings.
  */
 function restNudged(rest: Rest, deltaSeconds: number): Rest {
-  const target = Math.max(0, rest.target + deltaSeconds);
+  // Floored at one nudge rather than at zero: zero is the "count up, no alert"
+  // mode, and the buttons that could undo it are hidden in that mode. Six taps
+  // on minus must not be able to strand the timer there.
+  const target = Math.max(15, rest.target + deltaSeconds);
   const elapsed = (Date.now() - rest.startedAt) / 1000;
   return { ...rest, target, fired: elapsed >= target };
 }
@@ -589,10 +599,23 @@ export function SessionLog({
           rest={rest}
           onFire={() => {
             fireRest();
+            // The rest is over, so the screen is allowed to sleep again.
+            // Holding it past the bell only costs battery.
+            releaseRest();
             putRest({ ...rest, fired: true });
           }}
-          onNudge={(delta) => putRest(restNudged(rest, delta))}
-          onReset={() => putRest(restRestarted(rest))}
+          /* A nudge and a reset are both taps, so both may take the wake lock
+             back — the rest is running again and the bell has to land. */
+          onNudge={(delta) => {
+            const next = restNudged(rest, delta);
+            if (!next.fired) armRest(next.target);
+            putRest(next);
+          }}
+          onReset={() => {
+            const next = restRestarted(rest);
+            armRest(next.target);
+            putRest(next);
+          }}
           onDismiss={() => {
             putRest(null);
             releaseRest();

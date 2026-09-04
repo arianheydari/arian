@@ -42,8 +42,21 @@ function topSetPerSession(history: ScoredSet[]) {
       best.set(s.set.sessionId, s);
     }
   }
-  return [...best.values()].sort(
-    (a, b) => b.session.date.getTime() - a.session.date.getTime(),
+  return [...best.values()].sort(newestFirst);
+}
+
+/**
+ * The mirror of `oldestFirst` in records.ts, and it has to be: dates are
+ * stored at local midnight, so two sessions logged on one day carry the same
+ * timestamp and the date alone cannot say which came second. Position in the
+ * loop breaks the tie, exactly as it does when the records are scored.
+ */
+function newestFirst(a: ScoredSet, b: ScoredSet) {
+  return (
+    b.session.date.getTime() - a.session.date.getTime() ||
+    b.session.cycleNumber - a.session.cycleNumber ||
+    b.session.slotOrder - a.session.slotOrder ||
+    b.set.order - a.set.order
   );
 }
 
@@ -56,7 +69,9 @@ function topSetPerSession(history: ScoredSet[]) {
  */
 export function nextTarget(history: ScoredSet[], exercise: Exercise): Target | null {
   const { targetLow: low, targetHigh: high } = exercise;
-  if (low === null || high === null || high <= 0) return null;
+  // A range that reads backwards was typed wrong. Say nothing rather than
+  // demand a bottom that is above the top.
+  if (low === null || high === null || high <= 0 || low > high) return null;
 
   const sessions = topSetPerSession(history);
   const s1 = sessions[0];

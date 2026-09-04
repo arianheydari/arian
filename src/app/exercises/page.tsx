@@ -232,28 +232,31 @@ export default function Page() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <div className="flex gap-3">
-              <Stepper
-                label="Target from"
-                value={draft.targetLow ?? 0}
-                step={1}
-                min={0}
-                suffix={draft.measure === "reps" ? "reps" : "s"}
-                onChange={(targetLow) =>
-                  setDraft({ ...draft, targetLow: targetLow || null })
-                }
-              />
-              <Stepper
-                label="to"
-                value={draft.targetHigh ?? 0}
-                step={1}
-                min={0}
-                suffix={draft.measure === "reps" ? "reps" : "s"}
-                onChange={(targetHigh) =>
-                  setDraft({ ...draft, targetHigh: targetHigh || null })
-                }
-              />
-            </div>
+            {/* One per row, not two across. A Stepper is a field between two
+                tap targets, and two of them on a 375 px screen squeezed the
+                field until the number itself had no width left — the suffix
+                showed and the value did not. A number you cannot read is not
+                a control. */}
+            <Stepper
+              label="Target from"
+              value={draft.targetLow ?? 0}
+              step={1}
+              min={0}
+              suffix={draft.measure === "reps" ? "reps" : "s"}
+              onChange={(targetLow) =>
+                setDraft({ ...draft, targetLow: targetLow || null })
+              }
+            />
+            <Stepper
+              label="Target to"
+              value={draft.targetHigh ?? 0}
+              step={1}
+              min={0}
+              suffix={draft.measure === "reps" ? "reps" : "s"}
+              onChange={(targetHigh) =>
+                setDraft({ ...draft, targetHigh: targetHigh || null })
+              }
+            />
             <p className="text-small text-ink-muted">
               The range this lift works in. Hit the top of it twice at the same
               weight and the log asks for more. Leave both at zero for no target.
