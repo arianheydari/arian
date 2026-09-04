@@ -111,6 +111,29 @@ test("dropped reps are not punished with a repeat demand", () => {
   });
 });
 
+test("the earned weight is a weight, not a float with a tail on it", () => {
+  const odd = { ...pullup, incrementKg: 0.1 } as Exercise;
+  const got = nextTarget(hist(["a", 0.2, 8], ["b", 0.2, 8]), odd);
+  assert.deepEqual(got, { addedKg: 0.3, effort: 5 });
+});
+
+test("effort is read from the field the exercise measures, not the one that is filled", () => {
+  /* A reps lift whose rows still carry a seconds value — a restored backup,
+     or an exercise re-measured after the fact. Reading seconds here would see
+     30 against a top of 8 and hand out a weight jump that was never earned. */
+  const strays = [
+    {
+      set: { id: "a", sessionId: "a", addedKg: 20, reps: 6, seconds: 30, order: 1 },
+      session: { id: "a", date: new Date(2026, 5, 1), cycleNumber: 1, slotOrder: 1 },
+      exercise: pullup,
+      score: 0,
+      isPr: false,
+    },
+  ] as never as ScoredSet[];
+
+  assert.deepEqual(nextTarget(strays, pullup), { addedKg: 20, effort: 7 });
+});
+
 test("holds step by five seconds, not by one", () => {
   const hold = { ...pullup, measure: "seconds", targetLow: 20, targetHigh: 45 } as Exercise;
   const held = [

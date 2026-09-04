@@ -180,6 +180,12 @@ export function RestTimer({
 }) {
   const [now, setNow] = useState(() => Date.now());
 
+  /* The wake lock belongs to a rest that is on screen. Leaving the log screen
+     mid-rest unmounts this, and without the release the lock would be held by
+     a timer that no longer exists — and re-taken on every return to
+     visibility, because a rest was still wanted. */
+  useEffect(() => () => releaseRest(), []);
+
   useEffect(() => {
     const tick = () => setNow(Date.now());
     const id = setInterval(tick, 1000);

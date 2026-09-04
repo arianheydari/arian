@@ -1,5 +1,5 @@
 import type { ScoredSet } from "./records";
-import type { Exercise } from "./types";
+import type { Exercise, Measure } from "./types";
 
 /* =========================================================================
    Double progression. Work up the rep range at one weight; earn the next
@@ -18,9 +18,19 @@ import type { Exercise } from "./types";
 
 export type Target = { addedKg: number; effort: number };
 
-/** Reps or seconds, whichever this lift is measured in. */
-function effortOf(s: ScoredSet) {
-  return s.set.seconds ?? s.set.reps ?? 0;
+/**
+ * Reps or seconds, decided by the exercise rather than by which column happens
+ * to be filled — the same rule `setScore` follows in load.ts. A row can carry
+ * both: a restored backup, or a set whose exercise was re-measured after it
+ * was logged. Reading the wrong one would quietly compare seconds to reps.
+ */
+function effortOf(s: ScoredSet, measure: Measure) {
+  return (measure === "seconds" ? s.set.seconds : s.set.reps) ?? 0;
+}
+
+/** Two decimals, the same place the Steppers round to. */
+function round2(n: number) {
+  return Math.round(n * 100) / 100;
 }
 
 /**
@@ -30,14 +40,15 @@ function effortOf(s: ScoredSet) {
  * already uses in queries.ts. Sessions are grouped by id rather than by date,
  * because two sessions can legally land on one day.
  */
-function topSetPerSession(history: ScoredSet[]) {
+function topSetPerSession(history: ScoredSet[], measure: Measure) {
   const best = new Map<string, ScoredSet>();
   for (const s of history) {
     const held = best.get(s.set.sessionId);
     if (
       !held ||
       s.set.addedKg > held.set.addedKg ||
-      (s.set.addedKg === held.set.addedKg && effortOf(s) > effortOf(held))
+      (s.set.addedKg === held.set.addedKg &&
+        effortOf(s, measure) > effortOf(held, measure))
     ) {
       best.set(s.set.sessionId, s);
     }
@@ -73,19 +84,21 @@ export function nextTarget(history: ScoredSet[], exercise: Exercise): Target | n
   // demand a bottom that is above the top.
   if (low === null || high === null || high <= 0 || low > high) return null;
 
-  const sessions = topSetPerSession(history);
+  const sessions = topSetPerSession(history, exercise.measure);
   const s1 = sessions[0];
   if (!s1) return null;
   const s2 = sessions[1];
 
   const step = exercise.measure === "seconds" ? 5 : 1;
-  const e1 = effortOf(s1);
+  const e1 = effortOf(s1, exercise.measure);
 
   if (e1 >= high) {
     // Twice at the top, at the same load, is the whole rule. The equal-weight
     // check is what stops the jump firing again on the session that follows it.
-    if (s2 && s2.set.addedKg === s1.set.addedKg && effortOf(s2) >= high) {
-      return { addedKg: s1.set.addedKg + exercise.incrementKg, effort: low };
+    if (s2 && s2.set.addedKg === s1.set.addedKg && effortOf(s2, exercise.measure) >= high) {
+      // Rounded, because two typed weights can add up to 22.500000000000004,
+      // and the target is printed exactly as it comes out of here.
+      return { addedKg: round2(s1.set.addedKg + exercise.incrementKg), effort: low };
     }
     return { addedKg: s1.set.addedKg, effort: high };
   }
